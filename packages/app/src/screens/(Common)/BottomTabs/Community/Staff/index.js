@@ -11,7 +11,6 @@ import {
 import {useFocusEffect, useNavigation} from '@react-navigation/native';
 import {BannerAd, BannerAdSize, TestIds} from 'react-native-google-mobile-ads';
 
-import AlertModal from '@components/modals/AlertModal';
 import {FeedProfile} from '../CompanionFeed';
 import {trimJejuPrefix} from '@utils/formatAddress';
 import ScreenSkeleton from './LoadingSkeleton';
@@ -68,11 +67,7 @@ const Staff = ({
   const [hasNext, setHasNext] = useState(true);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [isMoreLoading, setIsMoreLoading] = useState(false);
-  const [errorModal, setErrorModal] = useState({
-    visible: false,
-    message: '',
-    buttonText: '',
-  });
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const tryFetchRecruitList = useCallback(
     async (pageToFetch = 0, isLoadMore = false) => {
@@ -95,6 +90,7 @@ const Staff = ({
           setIsMoreLoading(true);
         } else {
           setIsInitialLoading(true);
+          setLoadFailed(false);
         }
 
         const res = await userEmployApi.getRecruits(
@@ -142,13 +138,9 @@ const Staff = ({
         }
         setHasNext(false);
         console.warn('fetchRecruitList 실패:', error);
-        setErrorModal({
-          visible: true,
-          message: t(
-            'common.jobInformationCouldNotBeLoadedPleaseTryAgainLater',
-          ),
-          buttonText: t('community.tryAgain'),
-        });
+        if (!isLoadMore) {
+          setLoadFailed(true);
+        }
       } finally {
         if (requestKeyRef.current !== requestKey) {
           return;
@@ -163,7 +155,7 @@ const Staff = ({
         }
       }
     },
-    [region, selectedSort, t],
+    [region, selectedSort],
   );
 
   useFocusEffect(
@@ -205,14 +197,6 @@ const Staff = ({
       (region === 'ALL' ? t('common.all') : region),
     [region, regions, t],
   );
-
-  const handleRetry = useCallback(() => {
-    setErrorModal(prev => ({...prev, visible: false}));
-    setRecruitList([]);
-    setHasNext(true);
-    setPage(0);
-    tryFetchRecruitList(0, false);
-  }, [tryFetchRecruitList]);
 
   const handleJobPress = useCallback(
     id => {
@@ -422,6 +406,12 @@ const Staff = ({
               layout={styles}
               title={t('common.retrievingJobOpenings')}
             />
+          ) : loadFailed ? (
+            <View style={styles.emptyContainer}>
+              <Text style={[FONTS.fs_14_regular, styles.emptyDescription]}>
+                {t('community.feed.staffLoadError')}
+              </Text>
+            </View>
           ) : (
             <View style={styles.emptyContainer}>
               <Text style={[FONTS.fs_16_medium, styles.emptyTitle]}>
@@ -439,12 +429,6 @@ const Staff = ({
         ListFooterComponent={renderListFooter}
       />
 
-      <AlertModal
-        visible={errorModal.visible}
-        title={errorModal.message}
-        buttonText={errorModal.buttonText}
-        onPress={handleRetry}
-      />
     </View>
   );
 };
