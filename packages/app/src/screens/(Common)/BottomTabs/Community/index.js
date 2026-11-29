@@ -1,7 +1,6 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {
   BackHandler,
-  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -35,6 +34,7 @@ import {replaceWebPath} from '@web/navigation';
 import {WEB_ROUTES} from '@web/routes';
 import Staff from './Staff';
 import CompanionFeed from './CompanionFeed';
+import {openHostRecruitment} from './openHostRecruitment';
 import styles from './Community.styles';
 
 const sortChips = [
@@ -202,7 +202,7 @@ export default function Community() {
         </AdaptiveText>
         <AdaptiveText
           accessibilityRole="link"
-          onPress={() => Linking.openURL('https://host.ddakji.kr')}
+          onPress={openHostRecruitment}
           style={[FONTS.fs_12_medium, local.partnerLink]}>
           {t('community.feed.partnerLink')}
         </AdaptiveText>

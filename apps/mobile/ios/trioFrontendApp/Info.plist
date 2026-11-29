@@ -124,6 +124,7 @@
 		<string>tauthlink</string>
 		<string>ktauthexternalcall</string>
 		<string>upluscorporation</string>
+		<string>ddakjihost</string>
 	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
