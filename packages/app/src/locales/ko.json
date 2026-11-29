@@ -1110,6 +1110,7 @@
   "meet.valueRefund": "{{paymentTypeText}} 환불",
   "meet.valueValuePeople": "{{item_liked}}/{{item_limit}}명",
   "meet.viewActivity": "콘텐츠 보기",
+  "meet.viewActivityDetails": "보러가기",
   "meet.viewCanceledRejectedActivity": "취소·반려된 콘텐츠 보기",
   "meet.waitingForApplication": "신청 대기",
   "meet.weVeCollectedOnlyTheMostPopularActivity": "가장 인기 있는 콘텐츠들만 모아봤어요",

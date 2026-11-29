@@ -1,10 +1,5 @@
-import {Dimensions, Platform, StyleSheet} from 'react-native';
+import {Platform, StyleSheet} from 'react-native';
 import { COLORS } from '@constants/colors';
-
-const TODAY_PARTY_CARD_WIDTH =
-  (Platform.OS === 'web'
-    ? Math.min(Dimensions.get('window').width, 430)
-    : Dimensions.get('window').width) - 40;
 
 const styles = StyleSheet.create({
   container: {
@@ -169,38 +164,40 @@ const styles = StyleSheet.create({
   todayPartiesContainer: {
     marginBottom: 28,
   },
+  todayContentHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 12,
+  },
   todayContentTitle: {
     color: COLORS.grayscale_900,
-    marginBottom: 8,
   },
   todayContentCount: {
     color: COLORS.primary_orange,
-  },
-  todayPartyList: {
   },
   todayPartyListHorizontal: {
     gap: 12,
   },
   todayPartyCard: {
-    width: TODAY_PARTY_CARD_WIDTH,
+    width: '100%',
     borderWidth: 1,
     borderColor: COLORS.grayscale_200,
-    borderRadius: 12,
-    padding: 12,
-    flexDirection: 'row',
-    gap: 12,
+    borderRadius: 16,
+    overflow: 'hidden',
     backgroundColor: COLORS.grayscale_0,
   },
+  todayPartyCarouselCard: {
+    width: 244,
+  },
   todayPartyImage: {
-    width: 80,
-    height: 80,
-    borderRadius: 4,
+    width: '100%',
+    height: 148,
     backgroundColor: COLORS.grayscale_200,
   },
   todayPartyImagePlaceholder: {
-    width: 80,
-    height: 80,
-    borderRadius: 4,
+    width: '100%',
+    height: 148,
     backgroundColor: COLORS.grayscale_200,
     alignItems: 'center',
     justifyContent: 'center',
@@ -210,12 +207,16 @@ const styles = StyleSheet.create({
   },
   todayPartyInfo: {
     flex: 1,
+    minWidth: 0,
     justifyContent: 'space-between',
+    padding: 12,
+    gap: 8,
   },
-  todayPartyTopRow: {
+  todayPartyFooter: {
     flexDirection: 'row',
-  },
-  todayPartyTitleWrapper: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 4,
   },
   todayPartyTitle: {
     color: COLORS.grayscale_900,
@@ -227,11 +228,11 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   todayPartyPeopleText: {
-    color: COLORS.grayscale_400,
+    color: COLORS.grayscale_600,
   },
   todayPartyTime: {
     color: COLORS.primary_orange,
-    alignSelf: 'flex-end',
+    flex: 1,
   },
 
   devide: {

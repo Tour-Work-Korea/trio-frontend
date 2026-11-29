@@ -1110,6 +1110,7 @@
   "meet.valueRefund": "{{paymentTypeText}} Refund",
   "meet.valueValuePeople": "{{item_liked}}/{{item_limit}} people",
   "meet.viewActivity": "View activity",
+  "meet.viewActivityDetails": "View details",
   "meet.viewCanceledRejectedActivity": "View canceled/rejected activity",
   "meet.waitingForApplication": "Waiting for application",
   "meet.weVeCollectedOnlyTheMostPopularActivity": "We've gathered the most popular activities.",

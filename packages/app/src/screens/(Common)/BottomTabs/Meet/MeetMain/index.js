@@ -27,6 +27,7 @@ import {getPartyGuesthouseId} from '@utils/partyGuesthouse';
 import SearchIcon from '@assets/images/search_gray.svg';
 import FilterIcon from '@assets/images/filter_gray.svg';
 import ChevronRightBlue from '@assets/images/chevron_right_blue.svg';
+import ChevronRightBlack from '@assets/images/chevron_right_black.svg';
 import HeartEmpty from '@assets/images/heart_empty.svg';
 import HeartFilled from '@assets/images/heart_filled.svg';
 import PeopleIcon from '@assets/images/people_gray.svg';
@@ -346,29 +347,25 @@ const MeetMain = () => {
   const renderPartyItem = item => {
     const isFav = !!item.isLiked;
     return (
-      <TouchableOpacity
-        activeOpacity={1}
-        key={String(item.partyId)}
-        style={styles.partyCard}
-        onPress={() =>
-          navigation.navigate('MeetDetail', {partyId: item.partyId})
-        }>
+      <View key={String(item.partyId)} style={styles.partyCard}>
         <AppImage uri={item.partyImageUrl} style={styles.partyThumb} />
         <View style={styles.partyInfo}>
           <View style={styles.partyTopInfo}>
             <View style={styles.partyTitleRow}>
               <Text
                 style={[FONTS.fs_16_semibold, styles.partyTitle]}
-                numberOfLines={1}>
+                numberOfLines={2}>
                 {item.partyTitle}
               </Text>
               <TouchableOpacity
                 activeOpacity={1}
+                style={styles.partyFavoriteButton}
+                hitSlop={8}
                 onPress={() => handleToggleFavorite(item)}>
                 {isFav ? (
-                  <HeartFilled width={20} height={20} />
+                  <HeartFilled width={22} height={22} />
                 ) : (
-                  <HeartEmpty width={20} height={20} />
+                  <HeartEmpty width={22} height={22} />
                 )}
               </TouchableOpacity>
             </View>
@@ -390,8 +387,19 @@ const MeetMain = () => {
               </Text>
             </View>
           </View>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={styles.partyDetailsButton}
+            onPress={() =>
+              navigation.navigate('MeetDetail', {partyId: item.partyId})
+            }>
+            <Text style={[FONTS.fs_14_semibold, styles.partyTitleColor]}>
+              {t('meet.viewActivityDetails')}
+            </Text>
+            <ChevronRightBlack width={14} height={14} />
+          </TouchableOpacity>
         </View>
-      </TouchableOpacity>
+      </View>
     );
   };
 
@@ -415,68 +423,79 @@ const MeetMain = () => {
     };
 
     return (
-      <View key={String(item.partyId)} style={styles.eventGuesthouseSection}>
-        {!!guesthouseId && (
-          <View style={styles.eventGuesthouseTitleRow}>
-            <Text style={[FONTS.fs_16_semibold, styles.guesthouseName]}>
-              {item.guesthouseName || t('common.guestHouse')}
-            </Text>
-            <TouchableOpacity
-              style={styles.moveGuesthouseButton}
-              activeOpacity={1}
-              onPress={handleMoveGuesthouse}>
-              <Text style={[FONTS.fs_12_medium, styles.moveGuesthouseText]}>
-                {t('common.goSeeGuesthouse')}
+      <View key={String(item.partyId)} style={styles.eventGroup}>
+          {!!guesthouseId && (
+            <View style={styles.eventHost}>
+              <Text
+                style={[FONTS.fs_16_semibold, styles.guesthouseName]}
+                numberOfLines={2}>
+                {item.guesthouseName || t('common.guestHouse')}
               </Text>
-              <ChevronRightBlue width={12} height={12} />
-            </TouchableOpacity>
-          </View>
-        )}
-        <TouchableOpacity
-          activeOpacity={1}
-          style={styles.eventCard}
-          onPress={() =>
-            navigation.navigate('MeetDetail', {partyId: item.partyId})
-          }>
-          <AppImage uri={item.partyImageUrl} style={styles.eventThumb} />
-          <View style={styles.eventPartyInfo}>
-            <Text
-              style={[FONTS.fs_16_semibold, styles.eventPartyTitle]}
-              numberOfLines={1}>
-              {item.partyTitle}
-            </Text>
-            <Text style={[FONTS.fs_12_medium, styles.eventMetaText]}>
-              {start.format('YY.MM.DD (ddd)')}
-            </Text>
-            <Text style={[FONTS.fs_12_medium, styles.eventMetaText]}>
-              {startTime}
-              {endTime ? ` ~ ${endTime}` : ''}
-            </Text>
-            {!!item.regionType && (
-              <View style={styles.eventMetaRow}>
-                <MapPinIcon width={16} height={16} />
-                <Text
-                  style={[FONTS.fs_12_medium, styles.eventMetaText]}
-                  numberOfLines={1}>
-                  {formatServiceRegion(item.regionType)}
+              <TouchableOpacity
+                style={styles.moveGuesthouseButton}
+                activeOpacity={1}
+                onPress={handleMoveGuesthouse}>
+                <Text style={[FONTS.fs_12_medium, styles.moveGuesthouseText]}>
+                  {t('common.goSeeGuesthouse')}
                 </Text>
-              </View>
-            )}
-            <View style={styles.eventMetaRow}>
-              <PeopleIcon width={16} height={16} />
-              <Text style={[FONTS.fs_12_medium, styles.eventMetaText]}>
-                {t('meet.maximumNumberOfPeopleValuePeople', {
-                  maxAttendance: item.maxAttendance,
-                })}
-              </Text>
+                <ChevronRightBlue width={12} height={12} />
+              </TouchableOpacity>
             </View>
-            <Text style={[FONTS.fs_14_semibold, styles.eventPrice]}>
-              {price === 0
-                ? t('common.free')
-                : t('common.valueWon', {value1: price.toLocaleString('ko-KR')})}
-            </Text>
+          )}
+        <View style={[styles.partyCard, styles.eventCard]}>
+          <AppImage uri={item.partyImageUrl} style={styles.eventThumb} />
+          <View style={[styles.partyInfo, styles.eventPartyInfo]}>
+            <View style={styles.partyTopInfo}>
+              <Text
+                style={[FONTS.fs_16_semibold, styles.eventPartyTitle]}
+                numberOfLines={2}>
+                {item.partyTitle}
+              </Text>
+              <Text style={[FONTS.fs_12_medium, styles.eventMetaText]}>
+                {start.format('YY.MM.DD (ddd)')} · {startTime}
+                {endTime ? ` ~ ${endTime}` : ''}
+              </Text>
+              <View style={styles.eventMetaGroup}>
+                {!!item.regionType && (
+                  <View style={styles.eventMetaRow}>
+                    <MapPinIcon width={16} height={16} />
+                    <Text
+                      style={[FONTS.fs_12_medium, styles.eventMetaText]}
+                      numberOfLines={1}>
+                      {formatServiceRegion(item.regionType)}
+                    </Text>
+                  </View>
+                )}
+                <View style={styles.eventMetaRow}>
+                  <PeopleIcon width={16} height={16} />
+                  <Text style={[FONTS.fs_12_medium, styles.eventMetaText]}>
+                    {t('meet.maximumNumberOfPeopleValuePeople', {
+                      maxAttendance: item.maxAttendance,
+                    })}
+                  </Text>
+                </View>
+              </View>
+            </View>
+            <View style={styles.eventFooter}>
+              <Text style={[FONTS.fs_14_semibold, styles.eventPrice]}>
+                {price === 0
+                  ? t('common.free')
+                  : t('common.valueWon', {value1: price.toLocaleString('ko-KR')})}
+              </Text>
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={[styles.partyDetailsButton, styles.eventDetailsButton]}
+                onPress={() =>
+                  navigation.navigate('MeetDetail', {partyId: item.partyId})
+                }>
+                <Text style={[FONTS.fs_14_semibold, styles.partyTitleColor]}>
+                  {t('meet.viewActivityDetails')}
+                </Text>
+                <ChevronRightBlack width={14} height={14} />
+              </TouchableOpacity>
+            </View>
           </View>
-        </TouchableOpacity>
+        </View>
       </View>
     );
   };
@@ -525,9 +544,13 @@ const MeetMain = () => {
             </View>
            </View> */}
 
-        <View style={styles.partyList}>
+        <ScrollView
+          horizontal
+          nestedScrollEnabled
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.partyList}>
           {item.parties.map(renderPartyItem)}
-        </View>
+        </ScrollView>
       </View>
     );
   };
@@ -641,7 +664,9 @@ const MeetMain = () => {
                     style={[FONTS.fs_14_regular, styles.sectionDescription]}>
                     {t('meet.experienceSpecialEventsYouDonTWantToMiss')}
                   </Text>
-                  {dateEvents.map(renderDateEvent)}
+                  <View style={styles.eventList}>
+                    {dateEvents.map(renderDateEvent)}
+                  </View>
                   {groupedGuesthouses.length > 0 && (
                     <View style={styles.dailySectionHeader}>
                       <Text style={[FONTS.fs_18_semibold, styles.sectionTitle]}>

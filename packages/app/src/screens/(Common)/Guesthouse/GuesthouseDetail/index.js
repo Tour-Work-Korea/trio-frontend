@@ -75,10 +75,6 @@ const prefetchGuesthouseImages = images => {
 };
 
 const SHORT_INTRO_COLLAPSED_LINES = 6;
-const TODAY_PARTY_CARD_WIDTH =
-  (Platform.OS === 'web'
-    ? Math.min(Dimensions.get('window').width, 430)
-    : Dimensions.get('window').width) - 40;
 
 // 안심번호 일 경우만 공개
 const is050Number = phone => {
@@ -448,7 +444,11 @@ const GuesthouseDetail = ({route}) => {
       <TouchableOpacity
         key={String(party.partyId)}
         activeOpacity={1}
-        style={styles.todayPartyCard}
+        accessibilityRole="button"
+        style={[
+          styles.todayPartyCard,
+          todayParties.length > 1 && styles.todayPartyCarouselCard,
+        ]}
         onPress={() =>
           navigation.navigate('MeetDetail', {partyId: party.partyId})
         }>
@@ -463,29 +463,28 @@ const GuesthouseDetail = ({route}) => {
         )}
 
         <View style={styles.todayPartyInfo}>
-          <View style={styles.todayPartyTopRow}>
-            <View style={styles.todayPartyTitleWrapper}>
-              <Text
-                style={[FONTS.fs_14_semibold, styles.todayPartyTitle]}
-                numberOfLines={2}>
-                {party.partyTitle || t('guesthouse.guestHouseActivity')}
+          <View>
+            <Text
+              style={[FONTS.fs_14_semibold, styles.todayPartyTitle]}
+              numberOfLines={2}>
+              {party.partyTitle || t('guesthouse.guestHouseActivity')}
+            </Text>
+            <View style={styles.todayPartyPeopleRow}>
+              <PeopleIcon width={12} height={12} />
+              <Text style={[FONTS.fs_12_medium, styles.todayPartyPeopleText]}>
+                {t('guesthouse.maximumNumberOfPeopleValue', {
+                  count: party.maxAttendees ?? 0,
+                })}
               </Text>
-              <View style={styles.todayPartyPeopleRow}>
-                <PeopleIcon width={12} height={12} />
-                <Text style={[FONTS.fs_12_medium, styles.todayPartyPeopleText]}>
-                  {t('guesthouse.maximumNumberOfPeopleValue', {
-                    count: party.maxAttendees ?? 0,
-                  })}
-                </Text>
-              </View>
             </View>
           </View>
 
-          {!!partyTime && (
-            <Text style={[FONTS.fs_14_medium, styles.todayPartyTime]}>
-              {partyTime}
+          <View style={styles.todayPartyFooter}>
+            <Text style={[FONTS.fs_12_medium, styles.todayPartyTime]}>
+              {partyTime || null}
             </Text>
-          )}
+            <RightChevronBlack width={16} height={16} />
+          </View>
         </View>
       </TouchableOpacity>
     );
@@ -887,29 +886,26 @@ const GuesthouseDetail = ({route}) => {
 
             {todayParties.length > 0 && (
               <View style={styles.todayPartiesContainer}>
-                <Text style={[FONTS.fs_16_semibold, styles.todayContentTitle]}>
-                  {t('guesthouse.todaySActivity')}
-
+                <View style={styles.todayContentHeader}>
+                  <Text style={[FONTS.fs_18_semibold, styles.todayContentTitle]}>
+                    {t('guesthouse.todaySActivity')}
+                  </Text>
                   {todayParties.length > 1 && (
-                    <Text style={styles.todayContentCount}>
-                      {' '}
+                    <Text style={[FONTS.fs_12_medium, styles.todayContentCount]}>
                       {todayParties.length}
                     </Text>
                   )}
-                </Text>
+                </View>
                 {todayParties.length > 1 ? (
                   <ScrollView
                     horizontal
                     showsHorizontalScrollIndicator={false}
-                    decelerationRate="fast"
-                    snapToInterval={TODAY_PARTY_CARD_WIDTH + 12}
+                    nestedScrollEnabled
                     contentContainerStyle={styles.todayPartyListHorizontal}>
                     {todayParties.map(renderTodayParty)}
                   </ScrollView>
                 ) : (
-                  <View style={styles.todayPartyList}>
-                    {todayParties.map(renderTodayParty)}
-                  </View>
+                  todayParties.map(renderTodayParty)
                 )}
               </View>
             )}
