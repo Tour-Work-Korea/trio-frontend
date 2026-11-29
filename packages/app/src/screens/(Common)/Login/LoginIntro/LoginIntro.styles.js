@@ -17,15 +17,24 @@ const styles = StyleSheet.create({
     gap: 12,
     alignSelf: 'stretch',
   },
+  englishButtonParent: {
+    gap: 8,
+  },
   loginButtonWrapper: {
     position: 'relative',
   },
+  kakaoGroup: {
+    gap: 3,
+  },
   loginNotice: {
-    ...FONTS.fs_12_regular,
-    color: COLORS.grayscale_600,
-    lineHeight: 18,
-    marginTop: 4,
-    paddingHorizontal: 4,
+    ...FONTS.fs_12_medium,
+    color: COLORS.grayscale_500,
+    textAlign: 'center',
+    lineHeight: 16,
+    paddingHorizontal: 12,
+  },
+  loginNoticeWithBadge: {
+    marginBottom: 16,
   },
   recentBadge: {
     position: 'absolute',

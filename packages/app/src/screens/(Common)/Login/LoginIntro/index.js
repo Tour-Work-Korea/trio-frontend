@@ -7,6 +7,7 @@ import {
 import React, {useCallback, useState} from 'react';
 
 import ButtonWhite from '@components/ButtonWhite';
+import AdaptiveText from '@components/AdaptiveText';
 import AlertModal from '@components/modals/AlertModal';
 
 import styles from './LoginIntro.styles';
@@ -60,7 +61,7 @@ const LoginIntro = () => {
     }, []),
   );
 
-  const renderLoginButton = (provider, button, notice = null) => (
+  const renderLoginButton = (provider, button) => (
     <View style={styles.loginButtonWrapper}>
       {lastLoginProvider === provider ? (
         <View style={styles.recentBadge}>
@@ -69,7 +70,6 @@ const LoginIntro = () => {
         </View>
       ) : null}
       {button}
-      {notice ? <Text style={styles.loginNotice}>{notice}</Text> : null}
     </View>
   );
 
@@ -97,7 +97,6 @@ const LoginIntro = () => {
       Icon={KakaoLogo}
       backgroundColor="#fee500"
     />,
-    isEnglish ? t('auth.koreanPhoneNumberRequiredForKakao') : null,
   );
 
   const naverLoginButton =
@@ -113,7 +112,6 @@ const LoginIntro = () => {
             backgroundColor="#03A94D"
             textColor={COLORS.grayscale_0}
           />,
-          isEnglish ? t('auth.koreanPhoneNumberRequiredForNaver') : null,
         )
       : null;
 
@@ -222,9 +220,28 @@ const LoginIntro = () => {
           <LogoIcon width={120} height={120} />
         </View>
         <View style={styles.frameParent}>
-          <View style={styles.buttonParent}>
+          <View
+            style={[styles.buttonParent, isEnglish && styles.englishButtonParent]}>
             {isEnglish ? googleLoginButton : kakaoLoginButton}
-            {isEnglish ? kakaoLoginButton : naverLoginButton}
+            {isEnglish ? (
+              <View style={styles.kakaoGroup}>
+                <AdaptiveText
+                  style={[
+                    styles.loginNotice,
+                    lastLoginProvider === LOGIN_PROVIDERS.KAKAO &&
+                      styles.loginNoticeWithBadge,
+                  ]}>
+                  {t(
+                    Platform.OS === 'web'
+                      ? 'auth.koreanPhoneNumberRequiredForKakao'
+                      : 'auth.koreanPhoneNumberRequiredForKakaoAndNaver',
+                  )}
+                </AdaptiveText>
+                {kakaoLoginButton}
+              </View>
+            ) : (
+              naverLoginButton
+            )}
             {isEnglish ? naverLoginButton : googleLoginButton}
             {isEnglish ? null : emailLoginButton}
           </View>
