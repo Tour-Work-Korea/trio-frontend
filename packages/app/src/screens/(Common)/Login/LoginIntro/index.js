@@ -30,6 +30,7 @@ const LoginIntro = () => {
   const navigation = useNavigation();
   const {t} = useTranslation();
   const language = useLocaleStore(state => state.language);
+  const isEnglish = language === 'en';
 
   const [errorModal, setErrorModal] = useState({
     visible: false,
@@ -59,7 +60,7 @@ const LoginIntro = () => {
     }, []),
   );
 
-  const renderLoginButton = (provider, button) => (
+  const renderLoginButton = (provider, button, notice = null) => (
     <View style={styles.loginButtonWrapper}>
       {lastLoginProvider === provider ? (
         <View style={styles.recentBadge}>
@@ -68,10 +69,67 @@ const LoginIntro = () => {
         </View>
       ) : null}
       {button}
+      {notice ? <Text style={styles.loginNotice}>{notice}</Text> : null}
     </View>
   );
 
-  const handleKakaoLoginClick = async () => {
+  const googleLoginButton =
+    Platform.OS !== 'web'
+      ? renderLoginButton(
+          LOGIN_PROVIDERS.GOOGLE,
+          <ButtonWhite
+            title={t('auth.getStartedWithGoogle')}
+            onPress={handleGoogleLoginClick}
+            Icon={GoogleLogo}
+            backgroundColor={COLORS.grayscale_0}
+            textColor="#1F1F1F"
+            outlined={true}
+            borderColor="#747775"
+          />,
+        )
+      : null;
+
+  const kakaoLoginButton = renderLoginButton(
+    LOGIN_PROVIDERS.KAKAO,
+    <ButtonWhite
+      title={t('auth.startWithKakao')}
+      onPress={handleKakaoLoginClick}
+      Icon={KakaoLogo}
+      backgroundColor="#fee500"
+    />,
+    isEnglish ? t('auth.koreanPhoneNumberRequiredForKakao') : null,
+  );
+
+  const naverLoginButton =
+    Platform.OS !== 'web'
+      ? renderLoginButton(
+          LOGIN_PROVIDERS.NAVER,
+          <ButtonWhite
+            title={t('auth.startWithNaver')}
+            onPress={() =>
+              navigation.navigate('SocialLogin', {provider: 'NAVER'})
+            }
+            Icon={NaverLogo}
+            backgroundColor="#03A94D"
+            textColor={COLORS.grayscale_0}
+          />,
+          isEnglish ? t('auth.koreanPhoneNumberRequiredForNaver') : null,
+        )
+      : null;
+
+  const emailLoginButton = renderLoginButton(
+    LOGIN_PROVIDERS.EMAIL,
+    <ButtonWhite
+      title={t('common.getStartedWithEmail')}
+      onPress={() => navigation.navigate('LoginByEmail', {userRole: 'USER'})}
+      Icon={MailGray}
+      outlined={true}
+      textColor={COLORS.grayscale_400}
+      borderColor={COLORS.grayscale_400}
+    />,
+  );
+
+  async function handleKakaoLoginClick() {
     if (Platform.OS === 'web') {
       navigation.navigate('SocialLogin', {provider: 'KAKAO'});
       return;
@@ -110,9 +168,9 @@ const LoginIntro = () => {
         });
       }
     }
-  };
+  }
 
-  const handleGoogleLoginClick = async () => {
+  async function handleGoogleLoginClick() {
     if (Platform.OS === 'web') {
       return;
     }
@@ -147,7 +205,7 @@ const LoginIntro = () => {
         message: t('auth.anErrorOccurredWhileLoggingInToGooglePleaseTry'),
       });
     }
-  };
+  }
 
   return (
     <View style={styles.signin}>
@@ -165,56 +223,10 @@ const LoginIntro = () => {
         </View>
         <View style={styles.frameParent}>
           <View style={styles.buttonParent}>
-            {renderLoginButton(
-              LOGIN_PROVIDERS.KAKAO,
-              <ButtonWhite
-                title={t('auth.startWithKakao')}
-                onPress={handleKakaoLoginClick}
-                Icon={KakaoLogo}
-                backgroundColor="#fee500"
-              />,
-            )}
-            {Platform.OS !== 'web'
-              ? renderLoginButton(
-                  LOGIN_PROVIDERS.NAVER,
-                  <ButtonWhite
-                    title={t('auth.startWithNaver')}
-                    onPress={() =>
-                      navigation.navigate('SocialLogin', {provider: 'NAVER'})
-                    }
-                    Icon={NaverLogo}
-                    backgroundColor="#03A94D"
-                    textColor={COLORS.grayscale_0}
-                  />,
-                )
-              : null}
-            {Platform.OS !== 'web'
-              ? renderLoginButton(
-                  LOGIN_PROVIDERS.GOOGLE,
-                  <ButtonWhite
-                    title={t('auth.getStartedWithGoogle')}
-                    onPress={handleGoogleLoginClick}
-                    Icon={GoogleLogo}
-                    backgroundColor={COLORS.grayscale_0}
-                    textColor="#1F1F1F"
-                    outlined={true}
-                    borderColor="#747775"
-                  />,
-                )
-              : null}
-            {renderLoginButton(
-              LOGIN_PROVIDERS.EMAIL,
-              <ButtonWhite
-                title={t('common.getStartedWithEmail')}
-                onPress={() =>
-                  navigation.navigate('LoginByEmail', {userRole: 'USER'})
-                }
-                Icon={MailGray}
-                outlined={true}
-                textColor={COLORS.grayscale_400}
-                borderColor={COLORS.grayscale_400}
-              />,
-            )}
+            {isEnglish ? googleLoginButton : kakaoLoginButton}
+            {isEnglish ? kakaoLoginButton : naverLoginButton}
+            {isEnglish ? naverLoginButton : googleLoginButton}
+            {isEnglish ? null : emailLoginButton}
           </View>
         </View>
         <AlertModal

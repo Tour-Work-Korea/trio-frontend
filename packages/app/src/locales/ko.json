@@ -64,6 +64,8 @@
   "auth.kakaoCertificationHasBeenCanceled": "카카오 인증이 취소되었습니다.",
   "auth.kakaoClientIdOrKakaoRedirectUri": "KAKAO_CLIENT_ID 또는 KAKAO_REDIRECT_URI",
   "auth.korean": "내국인",
+  "auth.koreanPhoneNumberRequiredForKakao": "카카오 로그인에는 한국 전화번호가 필요합니다.",
+  "auth.koreanPhoneNumberRequiredForNaver": "네이버 로그인에는 한국 전화번호가 필요합니다.",
   "auth.lastLogin": "최근 로그인",
   "auth.linkMemberInformationWithAnAlreadyExistingAccountLinkedPlatform": "이미 존재하는 계정과 회원 정보를 연동합니다. 연동 플랫폼 : {{platforms}}",
   "auth.linksToExistingWorkawayAccount": "기존 워커웨이 계정과 연동합니다.",

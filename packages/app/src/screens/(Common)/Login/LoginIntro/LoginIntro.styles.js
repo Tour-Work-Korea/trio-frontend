@@ -20,6 +20,13 @@ const styles = StyleSheet.create({
   loginButtonWrapper: {
     position: 'relative',
   },
+  loginNotice: {
+    ...FONTS.fs_12_regular,
+    color: COLORS.grayscale_600,
+    lineHeight: 18,
+    marginTop: 4,
+    paddingHorizontal: 4,
+  },
   recentBadge: {
     position: 'absolute',
     right: 10,

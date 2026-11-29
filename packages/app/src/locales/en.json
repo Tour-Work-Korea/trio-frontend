@@ -64,6 +64,8 @@
   "auth.kakaoCertificationHasBeenCanceled": "Kakao verification was canceled.",
   "auth.kakaoClientIdOrKakaoRedirectUri": "KAKAO_CLIENT_ID or KAKAO_REDIRECT_URI",
   "auth.korean": "Korean",
+  "auth.koreanPhoneNumberRequiredForKakao": "A Korean phone number is required to use Kakao.",
+  "auth.koreanPhoneNumberRequiredForNaver": "A Korean phone number is required to use Naver.",
   "auth.lastLogin": "Last login",
   "auth.linkMemberInformationWithAnAlreadyExistingAccountLinkedPlatform": "Link member information with an already existing account. Linked platform: {{platforms}}",
   "auth.linksToExistingWorkawayAccount": "Links to existing Workaway account.",
