@@ -32,6 +32,21 @@ export default function ScreenSkeleton({title, layout}) {
         <View style={layout.shortIntroContainer}>
           <Copy lines={2} />
         </View>
+        <View style={layout.todayPartiesContainer}>
+          <View style={layout.todayContentHeader}>
+            <Line width={108} height={18} />
+          </View>
+          <View style={layout.todayPartyCard}>
+            <Line style={layout.todayPartyImage} />
+            <View style={layout.todayPartyInfo}>
+              <Copy lines={2} />
+              <View style={layout.todayPartyFooter}>
+                <Line width="70%" height={12} />
+                <Line width={16} height={16} />
+              </View>
+            </View>
+          </View>
+        </View>
         <View style={layout.displayDateGuestRow}>
           <Line width="48%" height={40} style={{borderRadius: 12}} />
           <Line width="48%" height={40} style={{borderRadius: 12}} />

@@ -57,6 +57,24 @@ const styles = StyleSheet.create({
   eventSection: {
     paddingTop: 8,
   },
+  eventList: {
+    gap: 16,
+  },
+  eventGroup: {
+    gap: 8,
+  },
+  eventCard: {
+    width: '100%',
+    minHeight: 0,
+    padding: 10,
+    gap: 12,
+  },
+  eventThumb: {
+    width: '100%',
+    height: 168,
+    borderRadius: 10,
+    backgroundColor: COLORS.grayscale_200,
+  },
   sectionTitle: {
     color: COLORS.grayscale_900,
     marginBottom: 4,
@@ -65,17 +83,13 @@ const styles = StyleSheet.create({
     color: COLORS.grayscale_500,
     marginBottom: 16,
   },
-  eventGuesthouseSection: {
-    paddingBottom: 36,
-  },
-  eventGuesthouseTitleRow: {
+  eventHost: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 10,
   },
   dailySectionHeader: {
-    paddingTop: 4,
+    paddingTop: 24,
   },
   filterRow: {
     flexDirection: 'row',
@@ -124,14 +138,14 @@ const styles = StyleSheet.create({
 
   // 게하 카드
   guesthouseSection: {
-    paddingTop: 6,
-    paddingBottom: 18,
+    paddingTop: 10,
+    paddingBottom: 28,
   },
   guesthouseTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 10,
+    marginBottom: 12,
   },
   guesthouseName: {
     color: COLORS.grayscale_900,
@@ -170,43 +184,73 @@ const styles = StyleSheet.create({
     color: COLORS.grayscale_700,
   },
   partyList: {
+    flexDirection: 'row',
     gap: 12,
+    paddingRight: 16,
   },
 
   // 파티 카드
   partyCard: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
+    width: 224,
+    minHeight: 264,
+    borderWidth: 1,
+    borderColor: COLORS.grayscale_200,
+    borderRadius: 16,
+    overflow: 'hidden',
+    backgroundColor: COLORS.grayscale_0,
   },
   partyThumb: {
-    width: 88,
-    height: 88,
-    borderRadius: 6,
+    width: '100%',
+    height: 144,
     backgroundColor: COLORS.grayscale_200,
   },
-  eventThumb: {
-    width: 112,
-    height: 132,
-    borderRadius: 6,
-    backgroundColor: COLORS.grayscale_200,
+  partyFavoriteButton: {
+    flexShrink: 0,
   },
   partyInfo: {
     flex: 1,
-    height: 88,
+    paddingHorizontal: 12,
+    paddingTop: 10,
+    paddingBottom: 4,
+  },
+  partyDetailsButton: {
+    alignSelf: 'flex-end',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 'auto',
+    minHeight: 44,
+  },
+  partyTitleColor: {
+    color: COLORS.grayscale_900,
   },
   eventPartyInfo: {
-    flex: 1,
-    height: 132,
-    gap: 4,
+    flex: 0,
+    minWidth: 0,
+    padding: 0,
+    paddingHorizontal: 0,
+    paddingTop: 0,
+    paddingBottom: 0,
   },
-  eventCard: {
+  eventFooter: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    columnGap: 8,
+  },
+  eventDetailsButton: {
+    marginTop: 0,
+    marginLeft: 'auto',
   },
   eventPartyTitle: {
     color: COLORS.grayscale_900,
+  },
+  eventMetaGroup: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: 12,
+    rowGap: 4,
   },
   eventMetaRow: {
     flexDirection: 'row',
@@ -218,12 +262,13 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   partyTopInfo: {
-    gap: 4,
+    gap: 6,
   },
   partyTitleRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    alignItems: 'flex-start',
     gap: 8,
+    minHeight: 38,
   },
   partyTitle: {
     flex: 1,

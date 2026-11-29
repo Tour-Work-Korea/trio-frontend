@@ -300,13 +300,6 @@ export default function CompanionFeed({
       <AdaptiveText style={s.muted}>
         {t(error ? 'community.feed.loadError' : 'companion.listEmpty')}
       </AdaptiveText>
-      {error && (
-        <TouchableOpacity onPress={() => setRevision(value => value + 1)}>
-          <AdaptiveText style={s.tagText}>
-            {t('community.tryAgain')}
-          </AdaptiveText>
-        </TouchableOpacity>
-      )}
     </View>
   );
   if (preview)
