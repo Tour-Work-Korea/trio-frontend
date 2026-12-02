@@ -41,6 +41,7 @@ import mobileAds from 'react-native-google-mobile-ads';
 import {I18nextProvider, useTranslation} from 'react-i18next';
 import i18n from './src/i18n';
 import useLocaleStore, {initializeLocale} from './src/stores/localeStore';
+import ReviewPromptGate from '@components/ReviewPromptGate';
 
 const toastConfig = {
   success: props => <BasicToast {...props} />,
@@ -328,6 +329,7 @@ function AppContent() {
       <Toast config={toastConfig} />
 
       <GlobalAlertModal />
+      {appLoaded && !forceUpdateState.visible ? <ReviewPromptGate /> : null}
       <AlertModal
         visible={forceUpdateState.visible}
         title={t('app.updateAvailable')}

@@ -252,9 +252,11 @@ const GuesthouseReview = ({
             </View>
           )}
 
-          <Text style={[FONTS.fs_14_regular, styles.reviewText]}>
-            {item.reviewDetail}
-          </Text>
+          {Boolean(item.reviewDetail?.trim()) && (
+            <Text style={[FONTS.fs_14_regular, styles.reviewText]}>
+              {item.reviewDetail}
+            </Text>
+          )}
           {item.replies && item.replies.length > 0 && (
             <View style={styles.replyContainer}>
               <Text style={[FONTS.fs_12_medium, styles.replyTitle]}>

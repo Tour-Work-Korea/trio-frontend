@@ -1,4 +1,7 @@
 {
+  "reviewPrompt.activityQuestion": "How was the activity?",
+  "reviewPrompt.addDetails": "You can also add a written review or photos",
+  "reviewPrompt.guesthouseQuestion": "How was your stay?",
   "payment.cardChannelTitle": "Payment method",
   "payment.domesticCard": "Korean cards & local payment methods",
   "payment.internationalCard": "International cards",

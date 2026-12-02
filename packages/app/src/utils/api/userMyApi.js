@@ -35,6 +35,12 @@ const userMyApi = {
   // 유저 작성한 리뷰 리스트
   getMyReviews: () => api.get('/user/reviews/my'),
 
+  // 앱 실행 시 표시할 통합 리뷰 후보 조회
+  getReviewPrompt: () => api.get('/user/review-prompt'),
+
+  // 통합 리뷰 팝업 영구 닫기
+  dismissReviewPrompt: () => api.post('/user/review-prompt/dismiss'),
+
   // 리뷰 작성
   createReview: (guesthouseId, data) =>
     api.post(`/user/reviews/${guesthouseId}`, data),

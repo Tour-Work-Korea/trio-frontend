@@ -13,6 +13,7 @@ export default StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 20,
     paddingVertical: 24,
+    paddingBottom: 48,
   },
 
   // 숙소 정보
@@ -64,6 +65,8 @@ export default StyleSheet.create({
   },
   pointNoticeTextRow: {
     gap: 2,
+    flex: 1,
+    minWidth: 0,
   },
   pointNoticeText1: {
     color: COLORS.grayscale_700,
@@ -87,7 +90,21 @@ export default StyleSheet.create({
   // 별점
   ratingContainer: {
     flexDirection: 'row',
+    alignSelf: 'flex-start',
     gap: 8,
+  },
+  ratingStar: {
+    width: 40,
+    height: 44,
+    justifyContent: 'center',
+  },
+  ratingTargets: {
+    ...StyleSheet.absoluteFillObject,
+    flexDirection: 'row',
+  },
+  ratingTarget: {
+    width: '50%',
+    height: '100%',
   },
 
   // 이미지

@@ -1,4 +1,7 @@
 {
+  "reviewPrompt.activityQuestion": "콘텐츠는 어땠나요?",
+  "reviewPrompt.addDetails": "글이나 사진으로 후기를 더 남길 수 있어요",
+  "reviewPrompt.guesthouseQuestion": "게하에서 보낸 시간은 어땠나요?",
   "payment.cardChannelTitle": "결제 수단",
   "payment.domesticCard": "국내 카드·간편결제",
   "payment.internationalCard": "해외 발급 카드",
