@@ -1,6 +1,6 @@
 import ScreenSkeleton from './LoadingSkeleton';
 import {useTranslation} from 'react-i18next';
-import React, {useMemo, useRef, useState, useCallback} from 'react';
+import React, {useEffect, useMemo, useRef, useState, useCallback} from 'react';
 import {
   View,
   Text,
@@ -26,6 +26,8 @@ import {getPartyGuesthouseId} from '@utils/partyGuesthouse';
 
 import SearchIcon from '@assets/images/search_gray.svg';
 import FilterIcon from '@assets/images/filter_gray.svg';
+import ActiveFilterIcon from '@assets/images/scarlet_filter.svg';
+import {formatCurrency} from '@utils/localeFormat';
 import ChevronRightBlue from '@assets/images/chevron_right_blue.svg';
 import ChevronRightBlack from '@assets/images/chevron_right_black.svg';
 import HeartEmpty from '@assets/images/heart_empty.svg';
@@ -37,6 +39,28 @@ import {meetScales, stayTypes} from '@constants/meetOptions';
 import RegionChips from '@screens/(Common)/BottomTabs/Guesthouse/regions/RegionChips';
 import {useMeetRegionStore} from '../regions/store';
 import {withPartyRegion} from '../regions/params';
+
+const DEFAULT_FILTERS = {
+  hasApplied: false,
+  isGuest: null,
+  priceOption: 'all',
+};
+
+const FILTER_LABEL_KEYS = {
+  POTLUCK: 'common.potluck',
+  DINNER_PARTY: 'common.dinnerParty',
+  BOOK: 'common.reading',
+  WALK: 'common.walk',
+  PROGRAM: 'common.program',
+  FROM_3_TO_10: 'meet.310People',
+  FROM_11_TO_20: 'meet.1120People',
+  FROM_21_TO_30: 'meet.2130People',
+  FROM_31_TO_60: 'meet.3160People',
+  FREE: 'common.free',
+  UNDER_10000: 'meet.lessThan10000Won',
+  UNDER_30000: 'meet.lessThan30000Won',
+  UNDER_50000: 'meet.lessThan50000Won',
+};
 
 const getPartyDisplayKey = party => {
   if (party?.applicationType === 'ADVANCE') {
@@ -120,16 +144,7 @@ const MeetMain = () => {
     useState(null);
   const [sortModalVisible, setSortModalVisible] = useState(false);
   const [sortOption, setSortOption] = useState('RECOMMEND');
-  const [filters, setFilters] = useState({
-    hasApplied: false,
-    contentTypes: undefined,
-    isGuest: null,
-    attendeeRange: undefined,
-    priceOption: 'all',
-    priceRange: undefined,
-    minPrice: undefined,
-    maxPrice: undefined,
-  });
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
 
   const [scaleId, setScaleId] = useState(null);
   const [stayId, setStayId] = useState(null);
@@ -179,7 +194,7 @@ const MeetMain = () => {
         inFlightKeyRef.current = requestKey;
         setLoading(true);
         setRefreshing(force);
-        if (Platform.OS !== 'web' && cached?.key !== requestKey) {
+        if (cached?.key !== requestKey) {
           setMeets([]);
         }
 
@@ -249,6 +264,20 @@ const MeetMain = () => {
     useCallback(() => {
       fetchRecent();
     }, [fetchRecent]),
+  );
+
+  useEffect(
+    () =>
+      navigation.addListener('blur', () => {
+        setFilters(DEFAULT_FILTERS);
+        setFilterModalVisible(false);
+        setSortModalVisible(false);
+        setScaleId(null);
+        setStayId(null);
+        setSortOption('RECOMMEND');
+        setRegion('ALL');
+      }),
+    [navigation, setRegion],
   );
 
   const groupedGuesthouses = useMemo(() => {
@@ -560,12 +589,39 @@ const MeetMain = () => {
     setFilterModalVisible(true);
   };
 
+  const filterLabel = value =>
+    FILTER_LABEL_KEYS[value] && t(FILTER_LABEL_KEYS[value]);
+  const minPrice = filters.minPrice == null ? null : formatCurrency(filters.minPrice);
+  const maxPrice = filters.maxPrice == null ? null : formatCurrency(filters.maxPrice);
+  let priceLabel = filterLabel(filters.priceRange);
+  if (minPrice && maxPrice) {
+    priceLabel = `${minPrice} – ${maxPrice}`;
+  } else if (minPrice) {
+    priceLabel = `≥ ${minPrice}`;
+  } else if (maxPrice) {
+    priceLabel = `≤ ${maxPrice}`;
+  }
   const quickTags = [
-    {label: t('common.category'), target: 'category'},
-    {label: t('common.whoShouldParticipate'), target: 'guest'},
-    {label: t('common.garden'), target: 'capacity'},
-    {label: t('common.price'), target: 'price'},
+    {
+      label: t('common.category'),
+      target: 'category',
+      selected: filterLabel(filters.contentTypes?.[0]),
+    },
+    {
+      label: t('common.whoShouldParticipate'),
+      target: 'guest',
+      selected: filters.isGuest === true && t('common.forHotelGuestsOnly'),
+    },
+    {
+      label: t('common.garden'),
+      target: 'capacity',
+      selected: filterLabel(filters.attendeeRange),
+    },
+    {label: t('common.price'), target: 'price', selected: priceLabel},
   ];
+  const hasActiveFilters =
+    region !== 'ALL' || quickTags.some(tag => Boolean(tag.selected));
+  const DisplayFilterIcon = hasActiveFilters ? ActiveFilterIcon : FilterIcon;
 
   return (
     <View style={styles.container}>
@@ -622,10 +678,20 @@ const MeetMain = () => {
                 <View style={styles.filterRow}>
                   <TouchableOpacity
                     activeOpacity={1}
-                    style={styles.filterButton}
+                    style={[
+                      styles.filterButton,
+                      hasActiveFilters && styles.quickTagChipActive,
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityState={{selected: hasActiveFilters}}
                     onPress={() => openFilterModal(null)}>
-                    <FilterIcon width={18} height={18} />
-                    <Text style={[FONTS.fs_16_medium, styles.filterText]}>
+                    <DisplayFilterIcon width={18} height={18} />
+                    <Text
+                      style={[
+                        FONTS.fs_16_medium,
+                        styles.filterText,
+                        hasActiveFilters && styles.filterTextActive,
+                      ]}>
                       {t('common.filter')}
                     </Text>
                   </TouchableOpacity>
@@ -637,11 +703,16 @@ const MeetMain = () => {
                     {quickTags.map(tag => (
                       <TouchableOpacity
                         activeOpacity={1}
-                        key={tag.label}
-                        style={styles.quickTagChip}
+                        key={tag.target}
+                        style={[
+                          styles.quickTagChip,
+                          tag.selected && styles.quickTagChipActive,
+                        ]}
+                        accessibilityRole="button"
+                        accessibilityState={{selected: Boolean(tag.selected)}}
                         onPress={() => openFilterModal(tag.target)}>
                         <Text style={[FONTS.fs_14_medium, styles.quickTagText]}>
-                          {tag.label}
+                          {tag.selected || tag.label}
                         </Text>
                       </TouchableOpacity>
                     ))}
