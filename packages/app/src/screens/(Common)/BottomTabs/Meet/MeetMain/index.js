@@ -432,12 +432,16 @@ const MeetMain = () => {
     );
   };
 
-  const renderDateEvent = item => {
+  const renderFeatureCard = (item, daily = false) => {
     const guesthouseId = getPartyGuesthouseId(item);
     const start = dayjs(getPartyStartDateTime(item));
     const startTime =
       item?.partyStartTime?.slice(0, 5) ?? start.format('HH:mm');
     const endTime = item?.partyEndTime?.slice(0, 5);
+    const scheduleText = daily
+      ? item?.partyStartTime?.slice(0, 5) ??
+        (start.isValid() ? formatWhenTime(getPartyStartDateTime(item)) : '')
+      : `${start.format('YY.MM.DD (ddd)')} · ${startTime}`;
     const price = getPartyPrice(item);
     const handleMoveGuesthouse = () => {
       if (!guesthouseId) {
@@ -475,13 +479,27 @@ const MeetMain = () => {
           <AppImage uri={item.partyImageUrl} style={styles.eventThumb} />
           <View style={[styles.partyInfo, styles.eventPartyInfo]}>
             <View style={styles.partyTopInfo}>
-              <Text
-                style={[FONTS.fs_16_semibold, styles.eventPartyTitle]}
-                numberOfLines={2}>
-                {item.partyTitle}
-              </Text>
+              <View style={daily ? styles.partyTitleRow : undefined}>
+                <Text
+                  style={[FONTS.fs_16_semibold, styles.eventPartyTitle, daily && styles.partyTitle]}
+                  numberOfLines={2}>
+                  {item.partyTitle}
+                </Text>
+                {daily && (
+                  <TouchableOpacity
+                    style={styles.partyFavoriteButton}
+                    hitSlop={8}
+                    onPress={() => handleToggleFavorite(item)}>
+                    {item.isLiked ? (
+                      <HeartFilled width={22} height={22} />
+                    ) : (
+                      <HeartEmpty width={22} height={22} />
+                    )}
+                  </TouchableOpacity>
+                )}
+              </View>
               <Text style={[FONTS.fs_12_medium, styles.eventMetaText]}>
-                {start.format('YY.MM.DD (ddd)')} · {startTime}
+                {scheduleText}
                 {endTime ? ` ~ ${endTime}` : ''}
               </Text>
               <View style={styles.eventMetaGroup}>
@@ -510,6 +528,7 @@ const MeetMain = () => {
                 {price === 0
                   ? t('common.free')
                   : t('common.valueWon', {value1: price.toLocaleString('ko-KR')})}
+                {!daily && price > 0 ? ' ~' : null}
               </Text>
               <TouchableOpacity
                 accessibilityRole="button"
@@ -531,6 +550,14 @@ const MeetMain = () => {
 
   // 게하 카드
   const renderGuesthouseItem = ({item}) => {
+    if (item.parties.length === 1) {
+      return (
+        <View style={styles.guesthouseSection}>
+          {renderFeatureCard(item.parties[0], true)}
+        </View>
+      );
+    }
+
     const handleMoveGuesthouse = () => {
       if (!item.guesthouseId) {
         return;
@@ -736,7 +763,7 @@ const MeetMain = () => {
                     {t('meet.experienceSpecialEventsYouDonTWantToMiss')}
                   </Text>
                   <View style={styles.eventList}>
-                    {dateEvents.map(renderDateEvent)}
+                    {dateEvents.map(item => renderFeatureCard(item))}
                   </View>
                   {groupedGuesthouses.length > 0 && (
                     <View style={styles.dailySectionHeader}>

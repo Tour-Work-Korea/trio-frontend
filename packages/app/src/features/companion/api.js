@@ -52,6 +52,23 @@ export const companionApi = {
       {requestGeneration: participant.requestGeneration},
       key,
     ),
+  createGroupInvitation: id =>
+    api.post(`${base}/${id}/group-invitations`, undefined, {summaryLog: true}),
+  requestGroupInvitation: (id, token) =>
+    api.post(`${base}/${id}/group-invitations/requests`, {token}, {
+      summaryLog: true,
+    }),
+  decideGroupInvitation: (id, participant, accept) =>
+    api.post(
+      `${base}/${id}/group-invitations/requests/${
+        participant.participationId
+      }/${accept ? 'accept' : 'reject'}`,
+      {requestGeneration: participant.requestGeneration},
+    ),
+  withdrawGroupInvitation: (id, requestGeneration) =>
+    api.post(`${base}/${id}/group-invitations/requests/withdraw`, {
+      requestGeneration,
+    }),
   close: (id, key) => post(`/${id}/close`, undefined, key),
 };
 

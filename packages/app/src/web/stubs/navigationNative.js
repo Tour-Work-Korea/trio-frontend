@@ -9,6 +9,10 @@ import React, {
 } from 'react';
 import {Text, TouchableOpacity, View} from 'react-native';
 import {
+  invitationPath,
+  parseInvitationLink,
+} from '../../features/companion/invitationLink';
+import {
   WEB_ROUTES,
   WEB_SCREEN_BY_STATIC_PATH,
   WEB_STATIC_ROUTE_BY_SCREEN,
@@ -307,6 +311,9 @@ function routeToWebPath(route) {
   if (!route?.name) {
     return null;
   }
+  if (route.name === 'CompanionInvitation' && route.params?.companionId) {
+    return invitationPath(route.params);
+  }
 
   if (route.name === 'MainTabs') {
     const screen = route.params?.screen;
@@ -526,6 +533,12 @@ function parseRouteFromUrl() {
   }
 
   const pathname = window.location.pathname || WEB_ROUTES.HOME;
+  const invitation =
+    parseInvitationLink(pathname + window.location.hash) ||
+    parseInvitationLink(pathname);
+  if (invitation) {
+    return {name: 'CompanionInvitation', params: invitation};
+  }
   const extraParams = decodeExtraParams(window.location.search);
   const staticScreen = WEB_SCREEN_BY_STATIC_PATH[pathname];
 

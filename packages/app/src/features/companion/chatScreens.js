@@ -22,6 +22,9 @@ import {
 } from 'react-native';
 import {useIsFocused, useNavigation} from '@react-navigation/native';
 import {useTranslation} from 'react-i18next';
+import Clipboard from '@react-native-clipboard/clipboard';
+import Toast from 'react-native-toast-message';
+import {invitationUrl} from './invitationLink';
 import {launchCamera, launchImageLibrary} from 'react-native-image-picker';
 import ImageResizer from 'react-native-image-resizer';
 import ContentImage from '../../screens/_components/ContentImage';
@@ -76,6 +79,7 @@ import BellIcon from '@assets/images/bell_black.svg';
 import ReportIcon from '@assets/images/flag_report_black.svg';
 import ExitIcon from '@assets/images/exit_chat_black.svg';
 import NoticePinIcon from '@assets/images/pin_notice_black.svg';
+import ShareIcon from '@assets/images/share_black.svg';
 import {chatApi, companionApi, newIntentKey, uploadBinary} from './api';
 import {getChatProfile, peekChatProfile} from './chatProfileCache';
 import {isCompanionNotification} from './notificationRouting';
@@ -2668,6 +2672,40 @@ export function CompanionChatInfo({navigation: screenNavigation, route}) {
   }, [roomId, companionId, myEmail]);
   const room = resource.data?.room;
   const group = room?.roomType === 'COMPANION_GROUP';
+  const isCurrentMember = member =>
+    member.isMe ||
+    (myId != null && String(member.userId) === String(myId));
+  const canInvite =
+    group &&
+    resource.data.members.some(
+      member => member.role === 'OWNER' && isCurrentMember(member),
+    );
+  const invite = () =>
+    task.run(
+      `group-invitation:${companionId}`,
+      () => companionApi.createGroupInvitation(companionId),
+      async response => {
+        const token = response.data.token;
+        const url = invitationUrl({companionId, token});
+        if (Platform.OS === 'web') {
+          if (
+            typeof navigator === 'undefined' ||
+            !navigator.clipboard?.writeText
+          ) {
+            throw new Error('Clipboard unavailable');
+          }
+          await navigator.clipboard.writeText(url);
+        } else {
+          await Clipboard.setString(url);
+        }
+        Toast.show({
+          type: 'success',
+          text1: t('common.copied'),
+          position: 'top',
+          visibilityTime: 2000,
+        });
+      },
+    );
   const notify = enabled =>
     task.run(
       `notification:${enabled}`,
@@ -2730,7 +2768,7 @@ export function CompanionChatInfo({navigation: screenNavigation, route}) {
                   key={member.userId}
                   uri={member.profileImageUrl}
                   name={
-                    String(member.userId) === String(myId) || member.isMe
+                    isCurrentMember(member)
                       ? t('companion.group.me', {
                           name:
                             member.displayName ||
@@ -2749,6 +2787,14 @@ export function CompanionChatInfo({navigation: screenNavigation, route}) {
                 />
               ))}
               <View style={{marginTop: 8}}>
+                {canInvite && (
+                  <GroupOption
+                    Icon={ShareIcon}
+                    title={t('companion.invitation.copyLink')}
+                    disabled={task.busy}
+                    onPress={invite}
+                  />
+                )}
                 {group && (
                   <GroupOption
                     Icon={NoticePinIcon}

@@ -1,6 +1,7 @@
 import React from 'react';
 import {TouchableOpacity, View} from 'react-native';
 import {useTranslation} from 'react-i18next';
+import {activityTypes} from './model';
 import Avatar from '@components/Avatar';
 import {COLORS as C} from '@constants/colors';
 import {formatNumber} from '@utils/localeFormat';
@@ -26,9 +27,9 @@ export function MyCompanionCard({item, organizer, onPress}) {
           <Status item={item} />
         )}
         <Txt style={s.small}>
-          {t(`companion.activity.${item.activityType}`, {
-            defaultValue: item.activityType,
-          })}
+          {activityTypes(item)
+            .map(type => t(`companion.activity.${type}`, {defaultValue: type}))
+            .join(' · ')}
         </Txt>
       </View>
       <Title>{item.title}</Title>

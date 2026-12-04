@@ -9,8 +9,6 @@ export const REGIONS = [
   'JEJU_WEST',
   'BUSAN',
   'SEOUL',
-  'GANGNEUNG',
-  'SOKCHO',
 ];
 export const dateKey = date => {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -56,6 +54,14 @@ export const schedule = (item, t) =>
       });
 export const hasAction = (item, action) =>
   item?.allowedActions?.includes(action);
+export const activityTypes = item => {
+  const values = Array.isArray(item?.activityTypes)
+    ? item.activityTypes
+    : item?.activityType
+    ? [item.activityType]
+    : [];
+  return [...new Set(values.filter(Boolean))];
+};
 export const roomForAccess = (access, detail) => {
   if (access?.status !== 'READY') {
     return null;
@@ -72,7 +78,7 @@ export function validateDraft(draft, now = new Date(), checkDates = true) {
     draft.title.trim().length > 120 ||
     draft.description.trim().length < 10 ||
     draft.description.trim().length > 1000 ||
-    !draft.activityType ||
+    !draft.activityTypes?.length ||
     !draft.regionCode ||
     draft.capacity < 1 ||
     draft.capacity > 100 ||

@@ -433,17 +433,23 @@ const refreshNative = async ({silent = false} = {}) => {
     const accessToken = res.data.accessToken;
     const refreshTokenUpdated = res.data.refreshToken;
 
-    useUserStore.getState().setTokens({accessToken});
-    log.info('🔄 tryRefresh: new accessToken=', mask(accessToken));
+    if (typeof accessToken !== 'string' || !accessToken.trim()) {
+      log.warn('🔄 tryRefresh: missing access token in response');
+      return false;
+    }
 
     if (refreshTokenUpdated) {
       await EncryptedStorage.setItem(REFRESH_KEY, refreshTokenUpdated);
       log.info('🔄 tryRefresh: refreshToken rotated');
     }
+    useUserStore.getState().setTokens({accessToken});
+    log.info('🔄 tryRefresh: new accessToken=', mask(accessToken));
     return true;
   } catch (error) {
     log.warn('❌ tryRefresh failed:', error?.response?.status, error?.message);
-    await clearAuthSession({silent});
+    if (error?.response?.status === 401) {
+      await clearAuthSession({silent});
+    }
     return false;
   }
 };

@@ -1,8 +1,5 @@
-import useUserStore from '@stores/userStore';
 import api from './axiosInstance';
 import {Platform} from 'react-native';
-
-const {setUserRole} = useUserStore.getState();
 
 const authApi = {
   //이메일 인증
@@ -141,11 +138,10 @@ const authApi = {
         return await api.post(url);
       } catch (err) {
         console.warn(
-          '🧨 [authApi.refreshToken] 웹 세션 재발급 실패=>userRole 리셋',
+          '🧨 [authApi.refreshToken] 웹 세션 재발급 실패',
           err.response?.status,
           err.response?.data || err.message,
         );
-        setUserRole('');
 
         throw err;
       }
@@ -165,11 +161,10 @@ const authApi = {
       return res;
     } catch (err) {
       console.warn(
-        '🧨 [authApi.refreshToken] 실패=>userRole 리셋',
+        '🧨 [authApi.refreshToken] 실패',
         err.response?.status,
         err.response?.data || err.message,
       );
-      setUserRole('');
 
       throw err;
     }

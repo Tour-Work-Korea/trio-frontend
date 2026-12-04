@@ -1,3 +1,4 @@
+import {getBackendErrorMessage} from '@utils/localizedError';
 import {useTranslation} from 'react-i18next';
 import React, {memo, useCallback, useMemo, useRef, useState} from 'react';
 import {
@@ -139,7 +140,7 @@ const Staff = ({
         setHasNext(false);
         console.warn('fetchRecruitList 실패:', error);
         if (!isLoadMore) {
-          setLoadFailed(true);
+          setLoadFailed(getBackendErrorMessage(error) || true);
         }
       } finally {
         if (requestKeyRef.current !== requestKey) {
@@ -409,7 +410,7 @@ const Staff = ({
           ) : loadFailed ? (
             <View style={styles.emptyContainer}>
               <Text style={[FONTS.fs_14_regular, styles.emptyDescription]}>
-                {t('community.feed.staffLoadError')}
+                {loadFailed === true ? t('community.feed.staffLoadError') : loadFailed}
               </Text>
             </View>
           ) : (

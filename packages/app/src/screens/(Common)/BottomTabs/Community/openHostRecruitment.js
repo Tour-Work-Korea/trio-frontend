@@ -66,12 +66,13 @@ export const openHostRecruitment = async () => {
   }
 
   try {
-    if (await Linking.canOpenURL(HOST_APP_URL)) {
+    // iOS can open a registered URL scheme without a query allowlist entry.
+    if (Platform.OS === 'ios' || (await Linking.canOpenURL(HOST_APP_URL))) {
       await Linking.openURL(HOST_APP_URL);
       return;
     }
   } catch {
-    // Fall through to the host website when the app lookup/open fails.
+    // Use the host website if the app cannot be opened.
   }
 
   await Linking.openURL(HOST_WEB_URL);
