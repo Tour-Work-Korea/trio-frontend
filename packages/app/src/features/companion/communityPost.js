@@ -11,7 +11,8 @@ import CalendarIcon from '@assets/images/calendar_gray.svg';
 import DetailCalendarIcon from '@assets/images/calendar_400gray.svg';
 import LocationIcon from '@assets/images/map_pin_fill_gray.svg';
 import PeopleIcon from '@assets/images/people_gray.svg';
-import {countText, kstDate} from './model';
+import ActivityIcon from './assets/activity_gray.svg';
+import {activityTypes, countText, kstDate} from './model';
 import CompanionPostActions from './CompanionPostActions';
 import communityStyles from '../../screens/(Common)/BottomTabs/Community/Community.styles';
 
@@ -145,6 +146,19 @@ export function CompanionPostInfo({item, children}) {
         <AdaptiveText style={[FONTS.fs_14_semibold, styles.infoTitle]}>
           {t('companion.info')}
         </AdaptiveText>
+        <View style={styles.row}>
+          <ActivityIcon width={16} height={16} />
+          <AdaptiveText style={[FONTS.fs_12_regular, styles.label]}>
+            {t('companion.activityDisplay')}
+          </AdaptiveText>
+          <AdaptiveText style={[FONTS.fs_14_regular, styles.value]}>
+            {activityTypes(item)
+              .map(type =>
+                t(`companion.activity.${type}`, {defaultValue: type}),
+              )
+              .join(' · ')}
+          </AdaptiveText>
+        </View>
         <View style={styles.row}>
           <LocationIcon width={16} height={16} />
           <AdaptiveText style={[FONTS.fs_12_regular, styles.label]}>

@@ -39,6 +39,8 @@ import {CompanionPost, CompanionPostInfo} from './communityPost';
 import {loadCompanionFeedPage} from './communityFeed';
 import {MyCompanionCard} from './myCompanionUi';
 import ChatSkeleton from './chatSkeleton';
+import {invitationPath, rememberInvitation} from './invitationLink';
+import {getWebDeviceType} from '@utils/webOpenApp';
 import {postSchedule} from './communityPost';
 import useUserStore from '@stores/userStore';
 import {COLORS as C} from '@constants/colors';
@@ -64,6 +66,7 @@ import {
 import {
   ACTIVITIES,
   REGIONS,
+  activityTypes,
   countText,
   dateKey,
   displayDate,
@@ -435,7 +438,7 @@ export function CompanionWrite({navigation: screenNavigation, route}) {
   const [draft, setDraft] = useState(() => ({
     title: editing?.title || '',
     description: editing?.description || '',
-    activityType: editing?.activityType || '',
+    activityTypes: activityTypes(editing),
     regionCode: editing?.regionCode || '',
     meetingPlace: editing?.meetingPlace || '',
     startDate: editing?.startDate || '',
@@ -492,7 +495,21 @@ export function CompanionWrite({navigation: screenNavigation, route}) {
   );
   const completeValid = !validateDraft(draft, new Date(), !editing);
   const transaction = useRef(null);
-  const changed = Object.keys(draft).some(key => draft[key] !== editing?.[key]);
+  const changed = editing
+    ? JSON.stringify(draft) !==
+      JSON.stringify({
+        title: editing.title || '',
+        description: editing.description || '',
+        activityTypes: activityTypes(editing),
+        regionCode: editing.regionCode || '',
+        meetingPlace: editing.meetingPlace || '',
+        startDate: editing.startDate || '',
+        endDate: editing.endDate || '',
+        capacity: editing.capacity || 1,
+      })
+    : Object.values(draft).some(value =>
+        Array.isArray(value) ? value.length : !!value,
+      );
   const set = (key, value) =>
     setDraft(previous => ({...previous, [key]: value}));
   useEffect(() => {
@@ -599,6 +616,7 @@ export function CompanionWrite({navigation: screenNavigation, route}) {
       async key => {
         const body = {
           ...draft,
+          activityType: draft.activityTypes[0],
           title: draft.title.trim(),
           description: draft.description.trim(),
           meetingPlace: draft.meetingPlace.trim() || null,
@@ -667,7 +685,7 @@ export function CompanionWrite({navigation: screenNavigation, route}) {
       feedback.inform(t(invalid));
       return;
     }
-    if (!draft.title.trim() || !draft.activityType || !draft.regionCode) {
+    if (!draft.title.trim() || !draft.activityTypes.length || !draft.regionCode) {
       feedback.inform(t('companion.validation'));
       return;
     }
@@ -837,6 +855,9 @@ export function CompanionWrite({navigation: screenNavigation, route}) {
                       placeholder={t('companion.titlePlaceholder')}
                     />
                     <Txt>{t('companion.activityLabel')}</Txt>
+                    <Txt style={s.small}>
+                      {t('companion.activityMultipleHelp')}
+                    </Txt>
                     <View
                       style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8}}>
                       {ACTIVITIES.map(activity => (
@@ -844,7 +865,7 @@ export function CompanionWrite({navigation: screenNavigation, route}) {
                           key={activity}
                           accessibilityRole="button"
                           accessibilityState={{
-                            selected: draft.activityType === activity,
+                            selected: draft.activityTypes.includes(activity),
                           }}
                           disabled={
                             !!editing?.confirmedCount ||
@@ -853,14 +874,21 @@ export function CompanionWrite({navigation: screenNavigation, route}) {
                           }
                           onPress={() => {
                             Keyboard.dismiss();
-                            set('activityType', activity);
+                            set(
+                              'activityTypes',
+                              draft.activityTypes.includes(activity)
+                                ? draft.activityTypes.filter(
+                                    value => value !== activity,
+                                  )
+                                : [...draft.activityTypes, activity],
+                            );
                           }}
                           style={{
                             borderRadius: 100,
                             paddingHorizontal: 12,
                             paddingVertical: 10,
                             backgroundColor:
-                              draft.activityType === activity
+                              draft.activityTypes.includes(activity)
                                 ? C.primary_orange
                                 : C.grayscale_100,
                           }}>
@@ -868,7 +896,7 @@ export function CompanionWrite({navigation: screenNavigation, route}) {
                             style={{
                               ...FONTS.fs_14_regular,
                               color:
-                                draft.activityType === activity
+                                draft.activityTypes.includes(activity)
                                   ? C.grayscale_0
                                   : C.grayscale_900,
                             }}>
@@ -1311,6 +1339,9 @@ export function MyCompanions({navigation: screenNavigation}) {
           {items.map(item => {
             const organizer = role === 'ORGANIZER';
             const open = item.status === 'OPEN';
+            const canManage =
+              organizer &&
+              (open || (item.status === 'CLOSED' && item.confirmedCount > 0));
             const showPost = () =>
               navigation.navigate('CompanionDetail', {
                 companionId: item.companionId,
@@ -1347,12 +1378,12 @@ export function MyCompanions({navigation: screenNavigation}) {
                     style={s.grow}
                     secondary
                     label={t(
-                      organizer && open
+                      canManage
                         ? 'companion.manage'
                         : 'companion.myUi.viewPost',
                     )}
                     onPress={
-                      organizer && open
+                      canManage
                         ? () =>
                             navigation.navigate('CompanionManage', {
                               companionId: item.companionId,
@@ -1515,7 +1546,10 @@ export function CompanionManage({navigation: screenNavigation, route}) {
     const perform = () =>
       task.run(
         `manage-decision:${id}:${person.participationId}:${person.requestGeneration}:${accept}`,
-        key => companionApi.decide(id, person, accept, key),
+        key =>
+          person.groupInvitation
+            ? companionApi.decideGroupInvitation(id, person, accept)
+            : companionApi.decide(id, person, accept, key),
         async () => {
           refresh();
           const current = (await companionApi.detail(id)).data;
@@ -1523,7 +1557,11 @@ export function CompanionManage({navigation: screenNavigation, route}) {
             navigation.navigate('CompanionChatAccess', {companionId: id});
         },
       );
-    if (accept && item.confirmedCount + 1 >= item.capacity)
+    if (
+      accept &&
+      item.status === 'OPEN' &&
+      item.confirmedCount + 1 >= item.capacity
+    )
       feedback.confirm(
         t('companion.acceptLastTitle'),
         t('companion.closeBody'),
@@ -1696,7 +1734,11 @@ export function CompanionManage({navigation: screenNavigation, route}) {
                       <Person
                         name={person.userName}
                         uri={person.profileImageUrl}
-                        subtitle={t(`companion.participation.${person.status}`)}
+                        subtitle={
+                          person.groupInvitation
+                            ? t('companion.invitation.pendingBadge')
+                            : t(`companion.participation.${person.status}`)
+                        }
                       />
                       {item.status === 'OPEN' && person.directRoomId && (
                         <Action
@@ -1711,7 +1753,7 @@ export function CompanionManage({navigation: screenNavigation, route}) {
                           }
                         />
                       )}
-                      {item.status === 'OPEN' && (
+                      {(item.status === 'OPEN' || person.groupInvitation) && (
                         <View style={s.row}>
                           <Action
                             style={s.grow}
@@ -1769,6 +1811,122 @@ export function CompanionManage({navigation: screenNavigation, route}) {
           </>
         )}
       </ResourceBody>
+      {feedback.modal}
+    </Screen>
+  );
+}
+
+export function CompanionInvitation({navigation: screenNavigation, route}) {
+  const navigation = useCompanionNavigation(screenNavigation);
+  const {t} = useTranslation();
+  const companionId = route.params?.companionId;
+  const token = route.params?.token;
+  const feedback = useFeedback();
+  const task = useTask(feedback);
+  const [request, setRequest] = useState(null);
+  const attemptedAppLink = useRef(null);
+  const appLink =
+    Platform.OS === 'web' &&
+    getWebDeviceType() !== 'desktop' &&
+    /^\d+$/.test(String(companionId)) &&
+    /^[A-Za-z0-9_-]{43}$/.test(token || '')
+      ? `ddakji://${invitationPath({companionId, token}).slice(1)}`
+      : null;
+  useEffect(() => {
+    if (!appLink || attemptedAppLink.current === appLink) {
+      return;
+    }
+    const params = new URLSearchParams(window.location.hash.slice(1));
+    if (params.get('token') !== token) {
+      return;
+    }
+    attemptedAppLink.current = appLink;
+    try {
+      window.location.assign(appLink);
+    } catch {
+      // Browsers can block an automatic handoff. The web invitation stays available.
+    }
+  }, [appLink, token]);
+  const submit = () => {
+    if (!companionId || !token) {
+      feedback.inform(t('companion.invitation.invalid'));
+      return;
+    }
+    task.run(
+      `group-invitation-request:${companionId}`,
+      () => companionApi.requestGroupInvitation(companionId, token),
+      response => setRequest(response.data),
+    );
+  };
+  const withdraw = () =>
+    task.run(
+      `group-invitation-withdraw:${companionId}:${request.requestGeneration}`,
+      () =>
+        companionApi.withdrawGroupInvitation(
+          companionId,
+          request.requestGeneration,
+        ),
+      response => setRequest(response.data),
+    );
+  return (
+    <Screen title={t('companion.invitation.title')}>
+      <LoginGate
+        navigation={{
+          navigate: name => {
+            if (companionId && token) {
+              rememberInvitation({companionId, token});
+            }
+            navigation.navigate(name);
+          },
+        }}>
+        <View style={s.empty}>
+          <ChatBlueIcon width={48} height={48} />
+          <Title>
+            {t(
+              !companionId || !token
+                ? 'companion.invitation.invalid'
+                : request?.status === 'PENDING'
+                ? 'companion.invitation.pendingTitle'
+                : request?.status === 'WITHDRAWN'
+                ? 'companion.invitation.withdrawnTitle'
+                : 'companion.invitation.heading',
+            )}
+          </Title>
+          <Txt style={[s.muted, {textAlign: 'center'}]}>
+            {t(
+              request?.status === 'PENDING'
+                ? 'companion.invitation.pendingHelp'
+                : request?.status === 'WITHDRAWN'
+                ? 'companion.invitation.withdrawnHelp'
+                : 'companion.invitation.help',
+            )}
+          </Txt>
+          {task.busy && <ActivityIndicator color={C.primary_orange} />}
+          {request?.status === 'PENDING' ? (
+            <Action
+              secondary
+              style={{width: '100%', maxWidth: 360}}
+              label={t('companion.withdraw')}
+              disabled={task.busy}
+              onPress={withdraw}
+            />
+          ) : (
+            <Action
+              style={{width: '100%', maxWidth: 360}}
+              label={t('companion.invitation.request')}
+              disabled={task.busy || !companionId || !token}
+              onPress={submit}
+            />
+          )}
+          {request?.status === 'PENDING' && (
+            <Action
+              style={{width: '100%', maxWidth: 360}}
+              label={t('companion.my')}
+              onPress={() => navigation.navigate('MyCompanions')}
+            />
+          )}
+        </View>
+      </LoginGate>
       {feedback.modal}
     </Screen>
   );

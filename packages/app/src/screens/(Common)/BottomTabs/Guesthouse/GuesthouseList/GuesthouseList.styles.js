@@ -119,6 +119,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.primary_orange,
   },
+  appliedFilterChip: {
+    paddingHorizontal: 12,
+  },
   categoryFilterText: {
     color: COLORS.grayscale_800,
   },

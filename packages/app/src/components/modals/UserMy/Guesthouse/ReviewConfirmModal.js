@@ -1,5 +1,5 @@
 import {useTranslation} from 'react-i18next';
-import React from 'react';
+import React, {useState} from 'react';
 import {Alert, View, Text, TouchableOpacity, StyleSheet} from 'react-native';
 import Modal from '@components/modals/AdaptiveModal';
 
@@ -16,10 +16,14 @@ const ReviewConfirmModal = ({
   data,
   onConfirm,
   onSuccess,
+  verifySubmitted,
 }) => {
   const {t} = useTranslation();
+  const [submitting, setSubmitting] = useState(false);
 
   const handleConfirm = async () => {
+    if (submitting) return;
+    setSubmitting(true);
     try {
       if (onConfirm) {
         await onConfirm();
@@ -29,10 +33,19 @@ const ReviewConfirmModal = ({
       onSuccess?.(); // 성공 시 부모에서 후처리
     } catch (error) {
       console.log('리뷰 등록 실패:', error);
+      try {
+        if (verifySubmitted && (await verifySubmitted())) {
+          onSuccess?.();
+          return;
+        }
+      } catch (verificationError) {
+        console.log('리뷰 저장 여부 확인 실패:', verificationError);
+      }
       const responseData = error?.response?.data;
       const serverMessage =
-        responseData?.message ||
+        responseData?.originalMessage ||
         responseData?.error ||
+        responseData?.message ||
         (typeof responseData === 'string' ? responseData : null);
 
       Alert.alert(
@@ -40,6 +53,8 @@ const ReviewConfirmModal = ({
 
         serverMessage || t('common.pleaseTryAgainLater'),
       );
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -69,6 +84,7 @@ const ReviewConfirmModal = ({
             <ButtonScarlet
               title={t('guesthouse.register')}
               onPress={handleConfirm}
+              disabled={submitting}
               style={styles.confirmButton}
             />
           </View>

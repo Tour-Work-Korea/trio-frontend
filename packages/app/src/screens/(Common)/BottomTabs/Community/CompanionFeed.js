@@ -1,3 +1,4 @@
+import {getBackendErrorMessage} from '@utils/localizedError';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {
   FlatList,
@@ -22,6 +23,7 @@ import Calendar from '@assets/images/calendar_fill_orange.svg';
 import Pin from '@assets/images/map_pin_fill_orange.svg';
 import CompanionPostActions from '../../../../features/companion/CompanionPostActions';
 import {loadCompanionFeedPage} from '../../../../features/companion/communityFeed';
+import {activityTypes} from '../../../../features/companion/model';
 import {kstDate} from '../../../../features/companion/model';
 import {postSchedule} from '../../../../features/companion/communityPost';
 import {formatDate, formatNumber} from '@utils/localeFormat';
@@ -137,8 +139,8 @@ export default function CompanionFeed({
         );
         setLast(result.last);
       })
-      .catch(() => {
-        if (current) {setError(true);}
+      .catch(loadError => {
+        if (current) {setError(getBackendErrorMessage(loadError) || true);}
       })
       .finally(() => {
         if (current) {
@@ -180,8 +182,8 @@ export default function CompanionFeed({
           setError(false);
           if (currentPage.current === 0) {setLast(result.last);}
         })
-        .catch(() => {
-          if (current) {setError(true);}
+        .catch(loadError => {
+          if (current) {setError(getBackendErrorMessage(loadError) || true);}
         })
         .finally(() => {
           if (current) {
@@ -262,9 +264,11 @@ export default function CompanionFeed({
       <View style={s.tags}>
         <View style={s.tag}>
           <AdaptiveText style={s.tagText}>
-            {t(`companion.activity.${item.activityType}`, {
-              defaultValue: item.activityType || '',
-            })}
+            {activityTypes(item)
+              .map(type =>
+                t(`companion.activity.${type}`, {defaultValue: type}),
+              )
+              .join(' · ')}
           </AdaptiveText>
         </View>
         {item.status !== 'OPEN' && (
@@ -298,7 +302,9 @@ export default function CompanionFeed({
   const empty = (
     <View style={s.empty}>
       <AdaptiveText style={s.muted}>
-        {t(error ? 'community.feed.loadError' : 'companion.listEmpty')}
+        {typeof error === 'string'
+          ? error
+          : t(error ? 'community.feed.loadError' : 'companion.listEmpty')}
       </AdaptiveText>
     </View>
   );

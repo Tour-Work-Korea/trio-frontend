@@ -12,6 +12,7 @@ import {
 import {CommonActions, useNavigation} from '@react-navigation/native';
 import ButtonWhite from '@components/ButtonWhite';
 import AlertModal from '@components/modals/AlertModal';
+import {getBackendErrorMessage} from '@utils/localizedError';
 import {tryLogin} from '@utils/auth/login';
 import {
   LOGIN_PROVIDERS,
@@ -76,10 +77,12 @@ export default function LoginByEmail({route}) {
       );
     } catch (error) {
       console.warn(`${userRole} 로그인 실패:`, error);
+      const errorData = error?.response?.data;
       setErrorModal({
         visible: true,
         message:
-          error?.response?.data?.message ||
+          getBackendErrorMessage(error) ||
+          errorData?.message ||
           t('auth.anErrorOccurredWhileLoggingIn'),
         buttonText: t('common.confirm'),
       });

@@ -109,6 +109,9 @@ const styles = StyleSheet.create({
     marginLeft: 6,
     color: COLORS.grayscale_800,
   },
+  filterTextActive: {
+    color: COLORS.primary_orange,
+  },
   quickTagScroll: {
     paddingHorizontal: 8,
     gap: 8,
@@ -123,6 +126,11 @@ const styles = StyleSheet.create({
   },
   quickTagText: {
     color: COLORS.grayscale_900,
+  },
+  quickTagChipActive: {
+    backgroundColor: COLORS.grayscale_0,
+    borderWidth: 1,
+    borderColor: COLORS.primary_orange,
   },
   sortButton: {
     flexDirection: 'row',

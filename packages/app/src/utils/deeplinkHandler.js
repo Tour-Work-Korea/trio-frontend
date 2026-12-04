@@ -6,6 +6,7 @@ import useUserStore from '@stores/userStore';
 import {openNotificationTarget} from './notifications';
 import {companionLinkTarget} from '../features/companion/notificationRouting';
 import {showErrorModal} from '@utils/loginModalHub';
+import {parseInvitationLink} from '../features/companion/invitationLink';
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -182,6 +183,16 @@ const DeeplinkHandler = ({enabled = true}) => {
 
   const handleUrl = useCallback(
     async url => {
+      if (/^(?:https:\/\/[^/]+\/|ddakji:\/\/)companion\/invite\//i.test(url)) {
+        const params = parseInvitationLink(url) ||
+          parseInvitationLink(
+            url.replace(/^ddakji:\/\//i, '/').replace('?token=', '#token='),
+          );
+        if (params && (await waitForNavigationReady())) {
+          navigate('CompanionInvitation', params);
+        }
+        return;
+      }
       console.log('딥링크 URL 받음:', url);
 
       try {

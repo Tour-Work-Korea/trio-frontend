@@ -40,10 +40,8 @@ import userMyApi from '@utils/api/userMyApi';
 import notificationApi from '@utils/api/notificationApi';
 import userEmployApi from '@utils/api/userEmployApi';
 import userMeetApi from '@utils/api/userMeetApi';
-import {
-  isUserNotification,
-  subscribeForegroundNotification,
-} from '@utils/notifications';
+import {subscribeForegroundNotification} from '@utils/notifications';
+import {isNotificationCenterItem} from './NotificationCenter/notificationVisibility';
 import {isCompanionNotification} from '../../../features/companion/notificationRouting';
 import {formatNumber} from '@utils/localeFormat';
 
@@ -109,13 +107,13 @@ const UserMyPage = () => {
         if (isCompanionNotification(message?.data)) {
           refresh();
         }
-        if (isUserNotification(message?.data)) {
+        if (isNotificationCenterItem(message?.data)) {
           try {
             const {data} = await notificationApi.getMyNotifications(0, 100);
             if (!disposed) {
               setUnreadCount(
                 extractNotificationItems(data).filter(
-                  item => isUserNotification(item) && !item?.isRead,
+                  item => isNotificationCenterItem(item) && !item?.isRead,
                 ).length,
               );
             }
@@ -255,7 +253,7 @@ const UserMyPage = () => {
           setPointBalance(pointRes?.data?.currentPoints ?? 0);
           setUnreadCount(
             extractNotificationItems(notificationsRes.data).filter(
-              item => isUserNotification(item) && !item?.isRead,
+              item => isNotificationCenterItem(item) && !item?.isRead,
             ).length,
           );
 

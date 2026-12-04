@@ -1,3 +1,4 @@
+import {getBackendErrorMessage} from '@utils/localizedError';
 import i18n from '@trio/app/src/i18n';
 import {useTranslation} from 'react-i18next';
 import React, {memo, useCallback, useEffect, useRef, useState} from 'react';
@@ -208,7 +209,7 @@ const CommunityPostList = ({
         console.warn('fetchCommunityPosts 실패:', error);
 
         if (!isLoadMore && !isRefresh && postsLengthRef.current === 0) {
-          setLoadFailed(true);
+          setLoadFailed(getBackendErrorMessage(error) || true);
         }
       } finally {
         isFetchingRef.current = false;
@@ -558,7 +559,7 @@ const CommunityPostList = ({
             <ScreenSkeleton layout={styles} title={t('community.loadingCommunityPosts')} />
           ) : loadFailed ? (
             <Text style={[FONTS.fs_14_regular, styles.emptyText]}>
-              {t('community.feed.postsLoadError')}
+              {loadFailed === true ? t('community.feed.postsLoadError') : loadFailed}
             </Text>
           ) : (
             <Text style={[FONTS.fs_14_regular, styles.emptyText]}>

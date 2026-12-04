@@ -1,15 +1,15 @@
 import {useTranslation} from 'react-i18next';
-import React, {useState, useRef, useEffect} from 'react';
+import React, {useState, useRef, useEffect, useMemo} from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
   TextInput,
   ScrollView,
-  PanResponder,
   Alert,
   KeyboardAvoidingView,
   Platform,
+  PanResponder,
 } from 'react-native';
 import {useRoute, useNavigation} from '@react-navigation/native';
 
@@ -23,6 +23,14 @@ import ReviewConfirmModal from '@components/modals/UserMy/Guesthouse/ReviewConfi
 import ReviewSuccessModal from '@components/modals/UserMy/Guesthouse/ReviewSuccessModal';
 import AppImage from '@components/AppImage';
 import userMyApi from '@utils/api/userMyApi';
+import {finishReviewPromptVisit} from '@utils/reviewPromptReturn';
+import useUserStore from '@stores/userStore';
+import {
+  getReviewDraftKey,
+  loadReviewDraft,
+  removeReviewDraft,
+  saveReviewDraft,
+} from '@utils/reviewDraft';
 
 import StarFilled from '@assets/images/star_filled.svg';
 import StarHalf from '@assets/images/star_half.svg';
@@ -32,6 +40,23 @@ import XBtn from '@assets/images/x_gray.svg';
 import ReviewPointIcon from '@assets/images/review_point_orange.svg';
 
 const MIN_REVIEW_LENGTH = 10;
+
+const hasSubmittedReservation = (payload, reservationId) => {
+  const items = Array.isArray(payload?.reviews)
+    ? payload.reviews
+    : Array.isArray(payload)
+      ? payload
+      : [];
+
+  return items.some(
+    item =>
+      String(item?.reservationId ?? item?.partyReservationId ?? '') ===
+        String(reservationId) &&
+      (item?.reviewed === true ||
+        item?.isReviewed === true ||
+        item?.reviewId != null),
+  );
+};
 
 const UserGuesthouseReviewForm = () => {
   const {t} = useTranslation();
@@ -56,73 +81,143 @@ const UserGuesthouseReviewForm = () => {
     partyId,
     partyReservationId,
     partyTitle,
-  } = route.params;
-  const isPartyReview = reviewType === 'party';
+    initialRating = 0,
+    promptVisitId,
+  } = route.params ?? {};
+  const isPartyReview =
+    reviewType === 'party' || route.name === 'UserPartyReviewForm';
+  const userId = useUserStore(
+    state => state.userProfile?.userId ?? state.userProfile?.email,
+  );
   const [images, setImages] = useState([]);
   const [reviewText, setReviewText] = useState('');
+  const [rating, setRating] = useState(initialRating);
+  const [draftLoaded, setDraftLoaded] = useState(false);
   const [modalVisible, setModalVisible] = useState(false); // 확인 모달
   const [successModalVisible, setSuccessModalVisible] = useState(false); // 성공 모달
   const trimmedReviewLength = reviewText.trim().length;
   const isReviewTooShort =
     trimmedReviewLength > 0 && trimmedReviewLength < MIN_REVIEW_LENGTH;
+  const isPhotoTextMissing =
+    images.length > 0 && trimmedReviewLength < MIN_REVIEW_LENGTH;
   const isSubmitDisabled =
-    rating === 0 || trimmedReviewLength < MIN_REVIEW_LENGTH;
+    rating === 0 || isReviewTooShort || isPhotoTextMissing;
 
-  // 별점 터치
-  const starSize = 40; // 별 아이콘 가로 크기(px)
-  const starSpacing = 8; // 별 사이 간격(px)
-  const totalStars = 5;
-  const [rating, setRating] = useState(0);
+  const activeReservationId = isPartyReview
+    ? partyReservationId
+    : reservationId;
+  const draftKey = useMemo(
+    () =>
+      getReviewDraftKey({
+        userId,
+        type: isPartyReview ? 'PARTY' : 'GUESTHOUSE',
+        reservationId: activeReservationId,
+      }),
+    [activeReservationId, isPartyReview, userId],
+  );
+  const scrollViewRef = useRef(null);
+  const submittedRef = useRef(false);
 
-  const [containerX, setContainerX] = useState(0);
-  const ratingContainerRef = useRef(null);
+  useEffect(() => () => {
+    finishReviewPromptVisit(promptVisitId, submittedRef.current);
+  }, [promptVisitId]);
 
-  // 별점 터치 위치 계산 로직
-  const handleRatingFromTouch = touchX => {
-    // ratingContainer의 X좌표 기준으로, 터치한 지점이 얼마나 떨어져 있는지 계산
-    // containerX: 별점 전체 컨테이너의 화면상 X 좌표
-    const relativeX = touchX - containerX;
-    // 터치 위치를 기준으로 별의 개수를 계산
-    // (별 하나의 크기 + 간격)으로 나누어 몇 번째 별까지 눌렀는지 비율로 구함
-    let rawStars = relativeX / (starSize + starSpacing);
-    rawStars = Math.max(0, Math.min(rawStars, totalStars));
-    // 0.5 단위로 반올림
-    const newRating = Math.round(rawStars * 2) / 2;
-    // 화면에 표시되는 별 갱신
-    setRating(newRating);
-  };
+  useEffect(() => {
+    let cancelled = false;
+    setDraftLoaded(false);
 
-  // PanResponder: 드래그와 터치 모두 대응
-  const panResponder = PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onPanResponderGrant: evt => {
-      // 터치 시작 지점의 X 좌표로 별점 계산
-      handleRatingFromTouch(evt.nativeEvent.pageX);
-    },
-    onPanResponderMove: evt => {
-      // 드래그 중인 위치의 X 좌표로 별점 실시간 계산
-      handleRatingFromTouch(evt.nativeEvent.pageX);
-    },
-  });
-
-  const renderStars = () => {
-    const stars = [];
-    // 꽉 찬 별의 개수 계산 (정수 부분)
-    const fullStars = Math.floor(rating);
-    // 반 별 여부 체크 (0.5 점 있는지 확인)
-    const hasHalf = rating % 1 !== 0;
-
-    for (let i = 0; i < totalStars; i++) {
-      if (i < fullStars) {
-        stars.push(<StarFilled key={i} width={starSize} height={starSize} />);
-      } else if (i === fullStars && hasHalf) {
-        stars.push(<StarHalf key={i} width={starSize} height={starSize} />);
-      } else {
-        stars.push(<StarEmpty key={i} width={starSize} height={starSize} />);
+    loadReviewDraft(draftKey).then(draft => {
+      if (cancelled) return;
+      if (draft) {
+        setRating(initialRating || Number(draft.rating) || 0);
+        setReviewText(
+          typeof draft.reviewText === 'string' ? draft.reviewText : '',
+        );
+        setImages(Array.isArray(draft.images) ? draft.images.slice(0, 5) : []);
       }
-    }
-    return stars;
-  };
+      setDraftLoaded(true);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [draftKey, initialRating]);
+
+  useEffect(() => {
+    if (!draftLoaded || !draftKey) return undefined;
+
+    const timeoutId = setTimeout(() => {
+      if (submittedRef.current) return;
+      if (rating === 0 && !reviewText && images.length === 0) {
+        removeReviewDraft(draftKey).catch(() => {});
+      } else {
+        saveReviewDraft(draftKey, {rating, reviewText, images}).catch(() => {});
+      }
+    }, 250);
+
+    return () => clearTimeout(timeoutId);
+  }, [draftKey, draftLoaded, images, rating, reviewText]);
+
+  const ratingRowRef = useRef(null);
+  const ratingDragRef = useRef({active: false, left: null, pageX: 0});
+  const ratingDrag = useMemo(() => {
+    const updateRating = () => {
+      const {active, left, pageX} = ratingDragRef.current;
+      if (!active || left == null) return;
+      const offset = Math.max(0, pageX - left);
+      const star = Math.min(4, Math.floor(offset / 48));
+      const half = offset - star * 48 < 20;
+      setRating(star + (half ? 0.5 : 1));
+    };
+
+    return PanResponder.create({
+      onMoveShouldSetPanResponderCapture: (_, {dx, dy}) =>
+        Math.abs(dx) > 4 && Math.abs(dx) > Math.abs(dy),
+      onPanResponderGrant: (event, gesture) => {
+        const drag = {active: true, left: null, pageX: gesture.moveX || event.nativeEvent.pageX};
+        ratingDragRef.current = drag;
+        ratingRowRef.current?.measure((x, y, width, height, pageX) => {
+          drag.left = pageX;
+          if (ratingDragRef.current === drag) updateRating();
+        });
+      },
+      onPanResponderMove: (_, {moveX}) => {
+        ratingDragRef.current.pageX = moveX;
+        updateRating();
+      },
+      onPanResponderRelease: () => {
+        ratingDragRef.current.active = false;
+      },
+      onPanResponderTerminate: () => {
+        ratingDragRef.current.active = false;
+      },
+    });
+  }, []);
+
+  const renderStars = () =>
+    [1, 2, 3, 4, 5].map(star => {
+      const Icon =
+        rating >= star ? StarFilled : rating === star - 0.5 ? StarHalf : StarEmpty;
+      return (
+        <View key={star} style={styles.ratingStar}>
+          <View pointerEvents="none">
+            <Icon width={40} height={40} />
+          </View>
+          <View style={styles.ratingTargets}>
+            {[star - 0.5, star].map(value => (
+              <TouchableOpacity
+                key={value}
+                accessibilityRole="button"
+                accessibilityLabel={String(value)}
+                accessibilityState={{selected: rating === value}}
+                style={styles.ratingTarget}
+                onPress={() => setRating(value)}
+              />
+            ))}
+          </View>
+        </View>
+      );
+    });
 
   // 사진 업로드
   const handleAddImage = async () => {
@@ -151,6 +246,7 @@ const UserGuesthouseReviewForm = () => {
         <Header title={t('guesthouse.writeAReview')} />
 
         <ScrollView
+          ref={scrollViewRef}
           contentContainerStyle={styles.infoContainer}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
@@ -170,25 +266,33 @@ const UserGuesthouseReviewForm = () => {
                 </Text>
               </>
             )}
-            <View style={styles.dateContent}>
-              <View style={styles.dateContainer}>
-                <Text style={[FONTS.fs_14_semibold, styles.dateText]}>
-                  {checkInFormatted.date}
-                </Text>
-                <Text style={[FONTS.fs_12_medium, styles.timeText]}>
-                  {checkInFormatted.time}
-                </Text>
+            {checkInFormatted || checkOutFormatted ? (
+              <View style={styles.dateContent}>
+                {checkInFormatted ? (
+                  <View style={styles.dateContainer}>
+                    <Text style={[FONTS.fs_14_semibold, styles.dateText]}>
+                      {checkInFormatted.date}
+                    </Text>
+                    <Text style={[FONTS.fs_12_medium, styles.timeText]}>
+                      {checkInFormatted.time}
+                    </Text>
+                  </View>
+                ) : null}
+                {checkInFormatted && checkOutFormatted ? (
+                  <Text style={[FONTS.fs_14_medium, styles.devideText]}>~</Text>
+                ) : null}
+                {checkOutFormatted ? (
+                  <View style={styles.dateContainer}>
+                    <Text style={[FONTS.fs_14_semibold, styles.dateText]}>
+                      {checkOutFormatted.date}
+                    </Text>
+                    <Text style={[FONTS.fs_12_medium, styles.timeText]}>
+                      {checkOutFormatted.time}
+                    </Text>
+                  </View>
+                ) : null}
               </View>
-              <Text style={[FONTS.fs_14_medium, styles.devideText]}>~</Text>
-              <View style={styles.dateContainer}>
-                <Text style={[FONTS.fs_14_semibold, styles.dateText]}>
-                  {checkOutFormatted.date}
-                </Text>
-                <Text style={[FONTS.fs_12_medium, styles.timeText]}>
-                  {checkOutFormatted.time}
-                </Text>
-              </View>
-            </View>
+            ) : null}
           </View>
 
           {/* 콘텐츠 리뷰 포인트 정책 확정 전까지 게하 리뷰에만 노출 */}
@@ -214,10 +318,10 @@ const UserGuesthouseReviewForm = () => {
                 : t('guesthouse.satisfactionWithTheGuesthouse')}
             </Text>
             <View
-              ref={ratingContainerRef}
+              ref={ratingRowRef}
+              collapsable={false}
               style={styles.ratingContainer}
-              onLayout={e => setContainerX(e.nativeEvent.layout.x)}
-              {...panResponder.panHandlers}>
+              {...ratingDrag.panHandlers}>
               {renderStars()}
             </View>
           </View>
@@ -301,6 +405,12 @@ const UserGuesthouseReviewForm = () => {
               maxLength={1000}
               value={reviewText}
               onChangeText={setReviewText}
+              onFocus={() =>
+                setTimeout(
+                  () => scrollViewRef.current?.scrollToEnd({animated: true}),
+                  100,
+                )
+              }
             />
 
             <TouchableOpacity
@@ -310,25 +420,20 @@ const UserGuesthouseReviewForm = () => {
                 {t('common.rewrite')}
               </Text>
             </TouchableOpacity>
-            <Text
-              style={[
-                FONTS.fs_12_light,
-                styles.reviewLengthGuide,
-                isReviewTooShort && styles.reviewLengthGuideError,
-              ]}>
-              {t('guesthouse.minimum')}
-              {MIN_REVIEW_LENGTH}
-              {t('guesthouse.pleaseWriteAtLeastTwoCharacters')}
-            </Text>
+            {trimmedReviewLength > 0 || images.length > 0 ? (
+              <Text
+                style={[
+                  FONTS.fs_12_light,
+                  styles.reviewLengthGuide,
+                  (isReviewTooShort || isPhotoTextMissing) &&
+                    styles.reviewLengthGuideError,
+                ]}>
+                {t('guesthouse.minimum')}
+                {MIN_REVIEW_LENGTH}
+                {t('guesthouse.pleaseWriteAtLeastTwoCharacters')}
+              </Text>
+            ) : null}
           </View>
-
-          <Text
-            style={[
-              FONTS.fs_12_light,
-              {color: COLORS.grayscale_600, marginTop: 4},
-            ]}>
-            {t('guesthouse.ratingsAndReviewsAreRequiredFields')}
-          </Text>
 
           {/* 안내 문구 */}
           <View style={styles.noticeWrapper}>
@@ -377,7 +482,19 @@ const UserGuesthouseReviewForm = () => {
               isJobReview: false,
               reservationId,
             }}
+            verifySubmitted={async () => {
+              const response = isPartyReview
+                ? await userMyApi.getMyPartyReviews()
+                : await userMyApi.getMyReviews();
+              return hasSubmittedReservation(
+                response.data,
+                activeReservationId,
+              );
+            }}
             onSuccess={() => {
+              submittedRef.current = true;
+              finishReviewPromptVisit(promptVisitId, true);
+              removeReviewDraft(draftKey).catch(() => {});
               setModalVisible(false);
               setSuccessModalVisible(true);
             }}
@@ -387,7 +504,7 @@ const UserGuesthouseReviewForm = () => {
           <ReviewSuccessModal
             visible={successModalVisible}
             hasPhotoReview={images.length > 0}
-            showPointReward={!isPartyReview}
+            showPointReward={!isPartyReview && trimmedReviewLength > 0}
             onClose={() => {
               setSuccessModalVisible(false);
               navigation.goBack();

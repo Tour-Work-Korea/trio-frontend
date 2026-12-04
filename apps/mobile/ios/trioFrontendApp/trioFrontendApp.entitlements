@@ -9,6 +9,7 @@
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>applinks:ddakji.kr</string>
+		<string>applinks:app-dev.ddakji.kr</string>
 	</array>
 	<key>keychain-access-groups</key>
 	<array>

@@ -37,6 +37,7 @@ export const WEB_STATIC_ROUTE_BY_SCREEN = {
   CompanionWrite: '/companions/write',
   MyCompanions: '/companions/my',
   CompanionManage: '/companions/manage',
+  CompanionInvitation: '/companions/invite',
   CompanionChatAccess: '/companions/chat-access',
   CompanionInbox: '/companions/inbox',
   CompanionChat: '/companions/chat',

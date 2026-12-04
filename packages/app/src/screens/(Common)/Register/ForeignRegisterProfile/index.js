@@ -1,5 +1,5 @@
 import {useTranslation} from 'react-i18next';
-import React, {useMemo, useState} from 'react';
+import React, {useMemo, useRef, useState} from 'react';
 import {
   Keyboard,
   ScrollView,
@@ -17,6 +17,7 @@ import authApi from '@utils/api/authApi';
 import {storeLoginTokens} from '@utils/auth/login';
 import {storeLastLoginProvider} from '@utils/auth/lastLoginProvider';
 import {validateRegisterProfile} from '@utils/validation/registerValidation';
+import {getBackendErrorMessage} from '@utils/localizedError';
 import {COLORS} from '@constants/colors';
 
 import LogoOrange from '@assets/images/logo_orange.svg';
@@ -62,6 +63,7 @@ const ForeignRegisterProfile = ({route}) => {
   const [nicknameChecked, setNicknameChecked] = useState(false);
   const [nicknameDuplicated, setNicknameDuplicated] = useState(true);
   const [nicknameMessage, setNicknameMessage] = useState('');
+  const nicknameCheckVersion = useRef(0);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -88,7 +90,8 @@ const ForeignRegisterProfile = ({route}) => {
   const updateForm = (key, value) => setForm(prev => ({...prev, [key]: value}));
 
   const handleNicknameChange = value => {
-    updateForm(t('auth.nickname'), value);
+    nicknameCheckVersion.current += 1;
+    updateForm('nickname', value);
     setNicknameChecked(false);
     setNicknameMessage('');
   };
@@ -99,21 +102,32 @@ const ForeignRegisterProfile = ({route}) => {
       .slice(0, 8)
       .replace(/^(\d{4})(\d)/, '$1-$2')
       .replace(/^(\d{4}-\d{2})(\d)/, '$1-$2');
-    updateForm(t('auth.birthday'), formatted);
+    updateForm('birthday', formatted);
   };
 
   const checkNickname = async () => {
+    const version = ++nicknameCheckVersion.current;
     try {
-      const response = await authApi.checkNickname(form.nickname);
+      const response = await authApi.checkNickname(form.nickname.trim());
+      if (version !== nicknameCheckVersion.current) {
+        return false;
+      }
       setNicknameChecked(true);
       setNicknameDuplicated(false);
-      setNicknameMessage(response?.data || t('auth.thisNicknameIsAvailable'));
+      setNicknameMessage(
+        typeof response?.data === 'string' && response.data
+          ? response.data
+          : t('auth.thisNicknameIsAvailable'),
+      );
       return true;
     } catch (error) {
+      if (version !== nicknameCheckVersion.current) {
+        return false;
+      }
       setNicknameChecked(true);
       setNicknameDuplicated(true);
       setNicknameMessage(
-        error?.response?.data?.message || t('auth.thisNicknameIsAlreadyInUse'),
+        getBackendErrorMessage(error) || t('common.anErrorOccurredPleaseTryAgain'),
       );
       return false;
     }
@@ -178,7 +192,7 @@ const ForeignRegisterProfile = ({route}) => {
       });
     } catch (error) {
       setErrorMessage(
-        error?.response?.data?.message ||
+        getBackendErrorMessage(error) ||
           error?.message ||
           t('auth.registrationFailedPleaseTryAgain'),
       );
@@ -228,7 +242,7 @@ const ForeignRegisterProfile = ({route}) => {
                 style={styles.input}
                 value={form.name}
                 onChangeText={value =>
-                  updateForm(t('common.name_9aa18e'), value)
+                  updateForm('name', value)
                 }
                 placeholder={t('auth.enterYourFullName')}
                 placeholderTextColor={COLORS.grayscale_400}
@@ -299,7 +313,7 @@ const ForeignRegisterProfile = ({route}) => {
                     styles.choice,
                     form.gender === value && styles.choiceSelected,
                   ]}
-                  onPress={() => updateForm(t('auth.gender_77737f'), value)}>
+                  onPress={() => updateForm('gender', value)}>
                   <Text
                     style={[
                       styles.choiceText,
@@ -326,17 +340,16 @@ const ForeignRegisterProfile = ({route}) => {
                 value={form.nationalityCountryCode}
                 onChangeText={value =>
                   updateForm(
-                    t('auth.nationalitycountrycode'),
-
+                    'nationalityCountryCode',
                     value
                       .replace(/[^a-zA-Z]/g, '')
                       .toUpperCase()
                       .slice(0, 2),
                   )
                 }
-                placeholder={t('auth.eGUsJpFr')}
+                placeholder={t('auth.2LetterCountryCodeEGUsJp')}
                 placeholderTextColor={COLORS.grayscale_400}
-                autoCapitalize={t('auth.characters')}
+                autoCapitalize="characters"
                 maxLength={2}
               />
             ),
@@ -352,7 +365,7 @@ const ForeignRegisterProfile = ({route}) => {
                     form.preferredLanguage === value && styles.choiceSelected,
                   ]}
                   onPress={() =>
-                    updateForm(t('auth.preferredlanguage'), value)
+                    updateForm('preferredLanguage', value)
                   }>
                   <Text
                     style={[

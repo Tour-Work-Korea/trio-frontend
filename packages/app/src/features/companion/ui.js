@@ -25,8 +25,9 @@ import PeopleIcon from '@assets/images/people_gray.svg';
 import BackIcon from '@assets/images/chevron_left_gray.svg';
 import {trimJejuPrefix} from '@trio/app/src/utils/formatAddress';
 import useUserStore from '@stores/userStore';
-import {countText, schedule} from './model';
+import {activityTypes, countText, schedule} from './model';
 import {newIntentKey} from './api';
+import {getBackendErrorMessage} from '@utils/localizedError';
 
 export const styles = StyleSheet.create({
   screen: {flex: 1, backgroundColor: C.grayscale_0},
@@ -289,9 +290,11 @@ export function CompanionCard({item, onPress, children}) {
         <View style={styles.between}>
           <Status item={item} />
           <Txt style={styles.small}>
-            {t(`companion.activity.${item.activityType}`, {
-              defaultValue: item.activityType,
-            })}
+            {activityTypes(item)
+              .map(type =>
+                t(`companion.activity.${type}`, {defaultValue: type}),
+              )
+              .join(' · ')}
           </Txt>
         </View>
         <Title numberOfLines={2}>{item.title}</Title>
@@ -334,7 +337,7 @@ export function useFeedback({horizontalButtons = false} = {}) {
         DRAFT_PENDING: 'companion.draftPending',
       }[code];
       const status = errorValue?.response?.status;
-      const serverMessage = errorValue?.response?.data?.message;
+      const serverMessage = getBackendErrorMessage(errorValue);
       const hasServerMessage =
         typeof serverMessage === 'string' && serverMessage.trim().length > 0;
       setDialog({

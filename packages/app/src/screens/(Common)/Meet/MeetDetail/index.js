@@ -3,6 +3,7 @@ import {API_BASE_URL} from '@env';
 import ButtonWhite from '@components/ButtonWhite';
 import EmptyState from '@components/EmptyState';
 import DetailSkeleton from './LoadingSkeleton';
+import {formatCurrency} from '@utils/localeFormat';
 import SharedDetailAppPrompt from '@screens/_components/SharedDetailAppPrompt';
 import i18n from '@trio/app/src/i18n';
 import {useTranslation} from 'react-i18next';
@@ -651,6 +652,14 @@ const MeetDetail = () => {
     : effectivePartyStatus === 'RECRUIT_BLOCK'
     ? t('meet.pleaseInquireSeparately')
     : PARTY_STATUS_LABEL[effectivePartyStatus];
+  const orderedPriceOptions = useMemo(
+    () => Array.isArray(priceOptions)
+      ? [...priceOptions].sort(
+          (a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0),
+        )
+      : [],
+    [priceOptions],
+  );
   const infoPriceText = useMemo(() => {
     if (chargeType === 'FREE') {
       return t('common.free');
@@ -1061,7 +1070,24 @@ const MeetDetail = () => {
               {t('meet.iLlGiveYouMoreInformation')}
             </Text>
             <View style={styles.partyInfoSummaryList}>
-              {detailInfoItems.map(({key, Icon, text}) => (
+              {detailInfoItems.map(({key, Icon, text}) =>
+                key === 'price' && orderedPriceOptions.length > 1 ? (
+                  <View key={key} style={[styles.partyInfoSummaryRow, styles.priceOptionsRow]}>
+                    <Icon width={16} height={16} />
+                    <View style={styles.priceOptionsList}>
+                      {orderedPriceOptions.map(option => (
+                        <View key={option.id} style={styles.priceOption}>
+                          <Text style={[FONTS.fs_14_medium, styles.partyInfoSummaryText, styles.priceOptionName]}>
+                            {option.optionName}
+                          </Text>
+                          <Text style={[FONTS.fs_14_medium, styles.partyInfoSummaryText]}>
+                            {option.amount === 0 ? t('common.free') : formatCurrency(option.amount)}
+                          </Text>
+                        </View>
+                      ))}
+                    </View>
+                  </View>
+                ) : (
                 <View key={key} style={styles.partyInfoSummaryRow}>
                   <Icon width={16} height={16} />
                   <Text
@@ -1069,7 +1095,8 @@ const MeetDetail = () => {
                     {text}
                   </Text>
                 </View>
-              ))}
+                ),
+              )}
               {!!guesthousePhone?.trim() && (
                 <View style={styles.partyInfoPhoneRow}>
                   <Text
