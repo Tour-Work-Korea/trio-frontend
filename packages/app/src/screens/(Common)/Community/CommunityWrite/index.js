@@ -23,6 +23,7 @@ import {FONTS} from '@constants/fonts';
 import communityApi from '@utils/api/communityApi';
 import {normalizeCommunityLocation} from '@utils/communityLocation';
 import styles from './CommunityWrite.styles';
+import {companionEnabled} from '../../../../features/companion/api';
 import ChevronDown from '@assets/images/chevron_down_gray.svg';
 import ChevronUp from '@assets/images/chevron_up_gray.svg';
 import PhotoIcon from '@assets/images/add_image_gray.svg';
@@ -106,13 +107,18 @@ const CommunityWrite = ({route}) => {
     selectedLocation: selectedLocationParam,
   } = route?.params ?? {};
   const isEditMode = mode === 'edit' && Boolean(editingPost?.postId);
+  useEffect(() => {
+    if (!isEditMode) navigation.replace('CompanionWrite');
+  }, [isEditMode, navigation]);
   const titleInputRef = useRef(null);
   const bodyInputRef = useRef(null);
   const scrollViewRef = useRef(null);
   const scrollFocusTimerRef = useRef(null);
   const locationMapRef = useRef(null);
   const [categories, setCategories] = useState(defaultCategories);
-  const [selectedCategory, setSelectedCategory] = useState(null);
+  const [selectedCategory, setSelectedCategory] = useState(
+    route?.params?.initialCategory ?? null,
+  );
   const [categoryVisible, setCategoryVisible] = useState(false);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -198,6 +204,16 @@ const CommunityWrite = ({route}) => {
     setImages(normalizeExistingImages(editingPost));
     setImagesChanged(false);
   }, [editingPost, isEditMode]);
+
+  useEffect(() => {
+    if (
+      companionEnabled &&
+      selectedCategory?.code === 'COMPANION' &&
+      !isEditMode
+    ) {
+      navigation.replace('CompanionWrite');
+    }
+  }, [selectedCategory?.code, isEditMode, navigation]);
 
   useEffect(() => {
     const nextLocation = normalizeCommunityLocation(selectedLocationParam);

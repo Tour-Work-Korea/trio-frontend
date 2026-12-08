@@ -1,6 +1,9 @@
+import {getSharedDetailUrl} from '@screens/_components/sharedDetailLink';
+import {API_BASE_URL} from '@env';
+import SharedDetailAppPrompt from '@screens/_components/SharedDetailAppPrompt';
 import i18n from '@trio/app/src/i18n';
 import {useTranslation} from 'react-i18next';
-import React, {useCallback, useEffect, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   View,
   Text,
@@ -21,12 +24,9 @@ import {COLORS} from '@constants/colors';
 import ImageModal from '@components/modals/ImageModal';
 import userGuesthouseApi from '@utils/api/userGuesthouseApi';
 import GuesthouseReview from '@screens/(Common)/BottomTabs/Guesthouse/GuesthouseReview';
-import {
-  guesthouseDetailDeeplink,
-  guesthouseDetailShareUrl,
-  copyDeeplinkToClipboard,
-} from '@utils/deeplinkGenerator';
-import Loading from '@components/Loading';
+import {guesthouseDetailDeeplink} from '@utils/deeplinkGenerator';
+import ScreenSkeleton from './LoadingSkeleton';
+import EmptyState from '@components/EmptyState';
 import {genderOptions} from '@constants/guesthouseOptions';
 import DateGuestModal from '@components/modals/Guesthouse/DateGuestModal';
 import {toggleFavorite} from '@utils/toggleFavorite';
@@ -36,7 +36,8 @@ import {addRecentGuesthouse} from '@utils/recentGuesthouses';
 import ButtonWhite from '@components/ButtonWhite';
 import {navigateWebBackToMap, replaceWebPath} from '@web/navigation';
 import {WEB_ROUTES} from '@web/routes';
-import AppImage, {prefetchImageUrls} from '@components/AppImage';
+import {prefetchImageUrls} from '@components/AppImage';
+import AppImage from '@screens/_components/ContentImage';
 
 import RoomList from './RoomList';
 import ServiceInfoContent from './ServiceInfoContent';
@@ -74,10 +75,6 @@ const prefetchGuesthouseImages = images => {
 };
 
 const SHORT_INTRO_COLLAPSED_LINES = 6;
-const TODAY_PARTY_CARD_WIDTH =
-  (Platform.OS === 'web'
-    ? Math.min(Dimensions.get('window').width, 430)
-    : Dimensions.get('window').width) - 40;
 
 // 안심번호 일 경우만 공개
 const is050Number = phone => {
@@ -117,6 +114,9 @@ const GuesthouseDetail = ({route}) => {
   const {id, checkIn, checkOut, guestCount, isFromDeeplink, onLikeChange} =
     route.params;
   const [detail, setDetail] = useState(null);
+  const [loadedGuesthouseId, setLoadedGuesthouseId] = useState(null);
+  const [detailLoadFailed, setDetailLoadFailed] = useState(false);
+  const [detailRetry, setDetailRetry] = useState(0);
   const {
     pagerRef,
     isActive,
@@ -136,9 +136,11 @@ const GuesthouseDetail = ({route}) => {
   // 이미지 모달
   const [imageModalVisible, setImageModalVisible] = useState(false);
 
-  const rawImages = detail?.guesthouseImages ?? [];
-  // 썸네일을 맨 앞으로 정렬한 이미지 리스트
-  const sortedImages = getSortedGuesthouseImages(rawImages);
+  // Keep carousel data stable when unrelated detail state changes.
+  const sortedImages = useMemo(
+    () => getSortedGuesthouseImages(detail?.guesthouseImages ?? []),
+    [detail?.guesthouseImages],
+  );
   const hasImages = sortedImages.length > 0;
   const thumbnailImage = hasImages ? sortedImages[0].guesthouseImageUrl : null;
   const modalImages = sortedImages;
@@ -245,6 +247,8 @@ const GuesthouseDetail = ({route}) => {
 
   // 게하 상세 정보 불러오기
   useEffect(() => {
+    let mounted = true;
+    setDetailLoadFailed(false);
     const fetchDetail = async () => {
       try {
         const response = await userGuesthouseApi.getGuesthouseDetail({
@@ -253,6 +257,9 @@ const GuesthouseDetail = ({route}) => {
           checkOut,
           guestCount,
         });
+        if (!mounted) {
+          return;
+        }
         const data = response.data;
         setDetail({
           ...data,
@@ -261,16 +268,23 @@ const GuesthouseDetail = ({route}) => {
               ? data.isLiked
               : !!data.isFavorite,
         });
+        setLoadedGuesthouseId(String(id));
         prefetchGuesthouseImages(data.guesthouseImages);
         addRecentGuesthouse({...data, guesthouseId: id}).catch(error => {
           console.warn('최근 본 게하 저장 실패', error);
         });
       } catch (e) {
+        if (mounted) {
+          setDetailLoadFailed(true);
+        }
         console.warn('게스트하우스 상세 조회 실패', e);
       }
     };
     fetchDetail();
-  }, [checkIn, checkOut, guestCount, id]);
+    return () => {
+      mounted = false;
+    };
+  }, [checkIn, checkOut, guestCount, id, detailRetry]);
 
   const fetchDetailWith = async (ci, co, totalGuests) => {
     try {
@@ -332,25 +346,61 @@ const GuesthouseDetail = ({route}) => {
   };
 
   // 로딩처리
-  if (!detail) {
-    return <Loading title={t('guesthouse.loadingGuesthouse')} />;
+  const hasCurrentDetail = detail && loadedGuesthouseId === String(id);
+
+  if (!hasCurrentDetail && detailLoadFailed) {
+    return (
+      <View style={{flex: 1}}>
+        <EmptyState
+          title={t('guesthouse.detailLoadFailed')}
+          description={t('share.detailLoadFailedDescription')}
+          buttonText={t('common.retry')}
+          onPressButton={() => setDetailRetry(value => value + 1)}
+        />
+        <ButtonWhite
+          title={t('common.home')}
+          onPress={() => navigation.navigate('MainTabs', {screen: '홈'})}
+        />
+      </View>
+    );
+  }
+
+  if (!hasCurrentDetail) {
+    return <ScreenSkeleton layout={styles} title={t('guesthouse.loadingGuesthouse')} />;
   }
 
   //  공유 링크
-  const handleCopyLink = () => {
-    const shareUrl =
-      Platform.OS === 'web'
-        ? guesthouseDetailShareUrl(id)
-        : guesthouseDetailDeeplink(id);
-
-    copyDeeplinkToClipboard(shareUrl);
-
-    Toast.show({
-      type: 'success',
-      text1: t('common.copied'),
-      position: 'top',
-      visibilityTime: 2000,
+  const handleCopyLink = async () => {
+    const shareUrl = getSharedDetailUrl(WEB_ROUTES.GUESTHOUSE_DETAIL(id), {
+      apiBaseUrl: API_BASE_URL,
+      webOrigin: Platform.OS === 'web' ? window.location.origin : undefined,
     });
+
+    try {
+      if (Platform.OS === 'web') {
+        // The web clipboard stub silently skips copying when unavailable.
+        if (!window.navigator?.clipboard?.writeText) {
+          throw new Error('Clipboard unavailable');
+        }
+        await window.navigator.clipboard.writeText(shareUrl);
+      } else {
+        await Clipboard.setString(shareUrl);
+      }
+
+      Toast.show({
+        type: 'success',
+        text1: t('common.copied'),
+        position: 'top',
+        visibilityTime: 2000,
+      });
+    } catch {
+      Toast.show({
+        type: 'error',
+        text1: t('common.anErrorOccurredPleaseTryAgain'),
+        position: 'top',
+        visibilityTime: 2000,
+      });
+    }
   };
 
   const handlePressAddress = () => {
@@ -394,7 +444,11 @@ const GuesthouseDetail = ({route}) => {
       <TouchableOpacity
         key={String(party.partyId)}
         activeOpacity={1}
-        style={styles.todayPartyCard}
+        accessibilityRole="button"
+        style={[
+          styles.todayPartyCard,
+          todayParties.length > 1 && styles.todayPartyCarouselCard,
+        ]}
         onPress={() =>
           navigation.navigate('MeetDetail', {partyId: party.partyId})
         }>
@@ -409,29 +463,28 @@ const GuesthouseDetail = ({route}) => {
         )}
 
         <View style={styles.todayPartyInfo}>
-          <View style={styles.todayPartyTopRow}>
-            <View style={styles.todayPartyTitleWrapper}>
-              <Text
-                style={[FONTS.fs_14_semibold, styles.todayPartyTitle]}
-                numberOfLines={2}>
-                {party.partyTitle || t('guesthouse.guestHouseActivity')}
+          <View>
+            <Text
+              style={[FONTS.fs_14_semibold, styles.todayPartyTitle]}
+              numberOfLines={2}>
+              {party.partyTitle || t('guesthouse.guestHouseActivity')}
+            </Text>
+            <View style={styles.todayPartyPeopleRow}>
+              <PeopleIcon width={12} height={12} />
+              <Text style={[FONTS.fs_12_medium, styles.todayPartyPeopleText]}>
+                {t('guesthouse.maximumNumberOfPeopleValue', {
+                  count: party.maxAttendees ?? 0,
+                })}
               </Text>
-              <View style={styles.todayPartyPeopleRow}>
-                <PeopleIcon width={12} height={12} />
-                <Text style={[FONTS.fs_12_medium, styles.todayPartyPeopleText]}>
-                  {t('guesthouse.maximumNumberOfPeopleValue', {
-                    count: party.maxAttendees ?? 0,
-                  })}
-                </Text>
-              </View>
             </View>
           </View>
 
-          {!!partyTime && (
-            <Text style={[FONTS.fs_14_medium, styles.todayPartyTime]}>
-              {partyTime}
+          <View style={styles.todayPartyFooter}>
+            <Text style={[FONTS.fs_12_medium, styles.todayPartyTime]}>
+              {partyTime || null}
             </Text>
-          )}
+            <RightChevronBlack width={16} height={16} />
+          </View>
         </View>
       </TouchableOpacity>
     );
@@ -591,6 +644,11 @@ const GuesthouseDetail = ({route}) => {
 
   return (
     <View style={{flex: 1}}>
+      <SharedDetailAppPrompt
+        key={String(id)}
+        deepLinkUrl={guesthouseDetailDeeplink(id)}
+        directEntry={Boolean(route.params?.webBackToHome)}
+      />
       <ScrollView
         style={styles.container}
         onScroll={handleDetailScroll}
@@ -828,29 +886,26 @@ const GuesthouseDetail = ({route}) => {
 
             {todayParties.length > 0 && (
               <View style={styles.todayPartiesContainer}>
-                <Text style={[FONTS.fs_16_semibold, styles.todayContentTitle]}>
-                  {t('guesthouse.todaySActivity')}
-
+                <View style={styles.todayContentHeader}>
+                  <Text style={[FONTS.fs_18_semibold, styles.todayContentTitle]}>
+                    {t('guesthouse.todaySActivity')}
+                  </Text>
                   {todayParties.length > 1 && (
-                    <Text style={styles.todayContentCount}>
-                      {' '}
+                    <Text style={[FONTS.fs_12_medium, styles.todayContentCount]}>
                       {todayParties.length}
                     </Text>
                   )}
-                </Text>
+                </View>
                 {todayParties.length > 1 ? (
                   <ScrollView
                     horizontal
                     showsHorizontalScrollIndicator={false}
-                    decelerationRate="fast"
-                    snapToInterval={TODAY_PARTY_CARD_WIDTH + 12}
+                    nestedScrollEnabled
                     contentContainerStyle={styles.todayPartyListHorizontal}>
                     {todayParties.map(renderTodayParty)}
                   </ScrollView>
                 ) : (
-                  <View style={styles.todayPartyList}>
-                    {todayParties.map(renderTodayParty)}
-                  </View>
+                  todayParties.map(renderTodayParty)
                 )}
               </View>
             )}

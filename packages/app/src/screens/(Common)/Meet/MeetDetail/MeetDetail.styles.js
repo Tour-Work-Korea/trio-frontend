@@ -298,6 +298,22 @@ const styles = StyleSheet.create({
   partyInfoSummaryText: {
     color: COLORS.grayscale_600,
   },
+  priceOptionsRow: {
+    alignItems: 'flex-start',
+  },
+  priceOptionsList: {
+    flex: 1,
+    minWidth: 0,
+    gap: 6,
+  },
+  priceOption: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  priceOptionName: {
+    flex: 1,
+  },
   partyInfoPhoneRow: {
     flexDirection: 'row',
     alignItems: 'center',

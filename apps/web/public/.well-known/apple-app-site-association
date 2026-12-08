@@ -1,0 +1,11 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "59P3UT5738.com.haneul.workaway",
+        "paths": ["NOT /companion/invite/*"]
+      }
+    ]
+  }
+}

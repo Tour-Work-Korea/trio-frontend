@@ -14,9 +14,9 @@ import Toast from 'react-native-toast-message';
 
 import {COLORS} from '@constants/colors';
 import {FONTS} from '@constants/fonts';
-import AppImage from '@components/AppImage';
+import AppImage from '@screens/_components/ContentImage';
 import EmptyState from '@components/EmptyState';
-import Loading from '@components/Loading';
+import ScreenSkeleton from './UserPartyReviewList.skeleton';
 import userMyApi from '@utils/api/userMyApi';
 import {formatLocalDateTimeToDotAndTimeWithDay} from '@utils/formatDate';
 
@@ -88,7 +88,7 @@ const UserPartyReviewList = () => {
   );
 
   if (loading) {
-    return <Loading title={t('common.loadingReviews')} />;
+    return <ScreenSkeleton layout={styles} title={t('common.loadingReviews')} />;
   }
 
   if (items.length === 0) {
@@ -125,11 +125,11 @@ const UserPartyReviewList = () => {
                   {item.partyTitle}
                 </Text>
                 <Text style={[FONTS.fs_12_medium, styles.metaText]}>
-                  {t('common.creationDate')}
+                  {t('common.creationDate')}{'\u2002'}
                   {createdAt.date}
                 </Text>
                 <Text style={[FONTS.fs_12_medium, styles.metaText]}>
-                  {t('guesthouse.participation')}
+                  {t('guesthouse.participation')}{'\u2002'}
                   {start.date} {start.time}
                 </Text>
               </View>
@@ -149,26 +149,30 @@ const UserPartyReviewList = () => {
               </View>
             </View>
 
-            <View style={styles.reviewBox}>
-              <Text style={[FONTS.fs_14_regular, styles.reviewText]}>
-                {review.reviewDetail}
-              </Text>
-              {images.length > 0 && (
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  style={styles.imageRow}
-                  contentContainerStyle={styles.imageRowContent}>
-                  {images.map((imageUrl, imageIndex) => (
-                    <AppImage
-                      key={`${review.reviewId}-${imageIndex}`}
-                      uri={imageUrl}
-                      style={styles.reviewImage}
-                    />
-                  ))}
-                </ScrollView>
-              )}
-            </View>
+            {(Boolean(review.reviewDetail?.trim()) || images.length > 0) && (
+              <View style={styles.reviewBox}>
+                {Boolean(review.reviewDetail?.trim()) && (
+                  <Text style={[FONTS.fs_14_regular, styles.reviewText]}>
+                    {review.reviewDetail}
+                  </Text>
+                )}
+                {images.length > 0 && (
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    style={Boolean(review.reviewDetail?.trim()) && styles.imageRow}
+                    contentContainerStyle={styles.imageRowContent}>
+                    {images.map((imageUrl, imageIndex) => (
+                      <AppImage
+                        key={`${review.reviewId}-${imageIndex}`}
+                        uri={imageUrl}
+                        style={styles.reviewImage}
+                      />
+                    ))}
+                  </ScrollView>
+                )}
+              </View>
+            )}
             {index !== items.length - 1 && <View style={styles.divider} />}
           </View>
         );

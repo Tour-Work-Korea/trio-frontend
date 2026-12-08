@@ -1,3 +1,4 @@
+import {getBackendErrorMessage} from '@utils/localizedError';
 import i18n from '@trio/app/src/i18n';
 import {useTranslation} from 'react-i18next';
 import React, {memo, useCallback, useEffect, useRef, useState} from 'react';
@@ -16,10 +17,9 @@ import {BannerAd, BannerAdSize, TestIds} from 'react-native-google-mobile-ads';
 
 import {FONTS} from '@constants/fonts';
 import Avatar from '@components/Avatar';
-import AlertModal from '@components/modals/AlertModal';
 import ImageModal from '@components/modals/ImageModal';
-import AppImage from '@components/AppImage';
-import Loading from '@components/Loading';
+import AppImage from '@screens/_components/ContentImage';
+import ScreenSkeleton from './CommunityPostList.skeleton';
 import communityApi from '@utils/api/communityApi';
 import {toggleFavorite} from '@utils/toggleFavorite';
 import {COLORS} from '@constants/colors';
@@ -99,11 +99,7 @@ const CommunityPostList = ({
   const [isMoreLoading, setIsMoreLoading] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [loadedSort, setLoadedSort] = useState(null);
-  const [errorModal, setErrorModal] = useState({
-    visible: false,
-    message: '',
-    buttonText: '',
-  });
+  const [loadFailed, setLoadFailed] = useState(false);
   const [imageModalVisible, setImageModalVisible] = useState(false);
   const [modalImages, setModalImages] = useState([]);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
@@ -187,6 +183,7 @@ const CommunityPostList = ({
           setIsMoreLoading(true);
         } else {
           setIsInitialLoading(true);
+          setLoadFailed(false);
         }
 
         const response = await communityApi.getPosts({
@@ -211,14 +208,9 @@ const CommunityPostList = ({
         setHasNext(false);
         console.warn('fetchCommunityPosts 실패:', error);
 
-        setErrorModal({
-          visible: true,
-          message: t(
-            'community.communityPostsCouldNotBeLoadedPleaseTryAgainLater',
-          ),
-
-          buttonText: t('common.confirm'),
-        });
+        if (!isLoadMore && !isRefresh && postsLengthRef.current === 0) {
+          setLoadFailed(getBackendErrorMessage(error) || true);
+        }
       } finally {
         isFetchingRef.current = false;
 
@@ -542,6 +534,7 @@ const CommunityPostList = ({
   return (
     <View style={styles.container}>
       <FlatList
+              {...(Platform.OS === 'ios' ? {initialNumToRender: 3, maxToRenderPerBatch: 3, windowSize: 7} : {})}
         ref={listRef}
         data={posts}
         keyExtractor={keyExtractor}
@@ -563,7 +556,11 @@ const CommunityPostList = ({
         }
         ListEmptyComponent={
           isInitialLoading ? (
-            <Loading title={t('community.loadingCommunityPosts')} />
+            <ScreenSkeleton layout={styles} title={t('community.loadingCommunityPosts')} />
+          ) : loadFailed ? (
+            <Text style={[FONTS.fs_14_regular, styles.emptyText]}>
+              {loadFailed === true ? t('community.feed.postsLoadError') : loadFailed}
+            </Text>
           ) : (
             <Text style={[FONTS.fs_14_regular, styles.emptyText]}>
               {t('community.thereAreNoRegisteredPostsYet')}
@@ -579,13 +576,6 @@ const CommunityPostList = ({
             />
           ) : null
         }
-      />
-
-      <AlertModal
-        visible={errorModal.visible}
-        title={errorModal.message}
-        buttonText={errorModal.buttonText}
-        onPress={() => setErrorModal(prev => ({...prev, visible: false}))}
       />
 
       <ImageModal

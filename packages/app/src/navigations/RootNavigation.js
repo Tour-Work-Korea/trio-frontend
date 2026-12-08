@@ -4,6 +4,8 @@ import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {NavigationContainer} from '@react-navigation/native';
 import {navigationRef} from '@utils/navigationService';
 import useAmenityStore from '@stores/amenityStore';
+import useUserStore from '@stores/userStore';
+import {takePendingInvitation} from '../features/companion/invitationLink';
 
 import UndefinedStack from './undefinedStack';
 import BottomTabs from '@screens/(Common)/BottomTabs';
@@ -86,9 +88,42 @@ import {
   EmployMap,
 } from '@screens';
 
+import {
+  CompanionDetail,
+  CompanionWrite,
+  MyCompanions,
+  CompanionManage,
+  CompanionInvitation,
+  CompanionChatAccess,
+} from '../features/companion/screens';
+import {
+  CompanionInbox,
+  CompanionChat,
+  CompanionChatInfo,
+  CompanionChatNotice,
+  CompanionChatSearch,
+  CompanionChatPlace,
+  CompanionChatShared,
+  CompanionChatReport,
+} from '../features/companion/chatScreens';
+
 const Stack = createNativeStackNavigator();
 
-const RootNavigation = () => {
+function MainTabsWithInvitation(props) {
+  const accessToken = useUserStore(state => state.accessToken);
+  const {navigation} = props;
+  useEffect(() => {
+    if (accessToken) {
+      const invitation = takePendingInvitation();
+      if (invitation?.token) {
+        navigation.navigate('CompanionInvitation', invitation);
+      }
+    }
+  }, [accessToken, navigation]);
+  return <BottomTabs {...props} />;
+}
+
+const RootNavigation = ({onReady} = {}) => {
   const fetchAmenities = useAmenityStore(state => state.fetchAmenities);
 
   useEffect(() => {
@@ -102,9 +137,9 @@ const RootNavigation = () => {
   }, [fetchAmenities]);
 
   return (
-    <NavigationContainer ref={navigationRef}>
+    <NavigationContainer ref={navigationRef} onReady={onReady}>
       <Stack.Navigator screenOptions={{headerShown: false}}>
-        <Stack.Screen name="MainTabs" component={BottomTabs} />
+        <Stack.Screen name="MainTabs" component={MainTabsWithInvitation} />
         <Stack.Screen name="Login" component={Login} />
         <Stack.Screen name="SocialLogin" component={SocialLogin} />
         <Stack.Screen name="undefined" component={UndefinedStack} />
@@ -267,6 +302,41 @@ const RootNavigation = () => {
         <Stack.Screen name="MeetPayment" component={MeetPayment} />
 
         <Stack.Screen name="GuesthousePost" component={GuesthousePost} />
+        <Stack.Screen name="CompanionDetail" component={CompanionDetail} />
+        <Stack.Screen name="CompanionWrite" component={CompanionWrite} />
+        <Stack.Screen name="MyCompanions" component={MyCompanions} />
+        <Stack.Screen name="CompanionManage" component={CompanionManage} />
+        <Stack.Screen
+          name="CompanionInvitation"
+          component={CompanionInvitation}
+        />
+        <Stack.Screen
+          name="CompanionChatAccess"
+          component={CompanionChatAccess}
+        />
+        <Stack.Screen name="CompanionInbox" component={CompanionInbox} />
+        <Stack.Screen name="CompanionChat" component={CompanionChat} />
+        <Stack.Screen name="CompanionChatInfo" component={CompanionChatInfo} />
+        <Stack.Screen
+          name="CompanionChatNotice"
+          component={CompanionChatNotice}
+        />
+        <Stack.Screen
+          name="CompanionChatSearch"
+          component={CompanionChatSearch}
+        />
+        <Stack.Screen
+          name="CompanionChatPlace"
+          component={CompanionChatPlace}
+        />
+        <Stack.Screen
+          name="CompanionChatShared"
+          component={CompanionChatShared}
+        />
+        <Stack.Screen
+          name="CompanionChatReport"
+          component={CompanionChatReport}
+        />
         <Stack.Screen name="CommunityDetail" component={CommunityDetail} />
         <Stack.Screen name="CommunityWrite" component={CommunityWrite} />
         <Stack.Screen

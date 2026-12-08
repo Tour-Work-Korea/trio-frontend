@@ -14,7 +14,7 @@ import Toast from 'react-native-toast-message';
 import {FONTS} from '@constants/fonts';
 import {COLORS} from '@constants/colors';
 import EmptyState from '@components/EmptyState';
-import Loading from '@components/Loading';
+import ScreenSkeleton from './LoadingSkeleton';
 import userMyApi from '@utils/api/userMyApi';
 import {
   formatLocalDateTimeToDotAndTimeWithDay,
@@ -24,7 +24,7 @@ import {
 import StarIcon from '@assets/images/star_white.svg';
 import TrashIcon from '@assets/images/delete_gray.svg';
 import NoReview from '@assets/images/wa_orange_noreview.svg';
-import AppImage from '@components/AppImage';
+import AppImage from '@screens/_components/ContentImage';
 
 const getDisplayRating = rating => {
   const ratingNumber = Number(rating);
@@ -140,34 +140,38 @@ const UserGuesthouseReviewList = () => {
           </View>
         </View>
 
-        <View style={styles.reviewBox}>
-          <Text style={[FONTS.fs_14_regular, styles.reviewText]}>
-            {item.reviewDetail}
-          </Text>
-
-          {/* 리뷰 이미지 목록 */}
-          {item.reviewImageUrls?.length > 0 && (
-            <ScrollView
-              style={styles.imageRow}
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.imageRowContent}>
-              {item.reviewImageUrls.map((img, idx) => (
-                <AppImage key={idx} uri={img} style={styles.reviewImage} />
-              ))}
-            </ScrollView>
-          )}
-
-          {/* 사장님 한마디 */}
-          {item.replies?.length > 0 && (
-            <View style={styles.ownerReplyBox}>
-              <Text style={[FONTS.fs_12_medium, {color: COLORS.grayscale_400}]}>
-                {t('common.aWordFromTheBoss')}
+        {(Boolean(item.reviewDetail?.trim()) || item.reviewImageUrls?.length > 0 || item.replies?.length > 0) && (
+          <View style={styles.reviewBox}>
+            {Boolean(item.reviewDetail?.trim()) && (
+              <Text style={[FONTS.fs_14_regular, styles.reviewText]}>
+                {item.reviewDetail}
               </Text>
-              <Text style={[FONTS.fs_14_regular]}>{item.replies[0]}</Text>
-            </View>
-          )}
-        </View>
+            )}
+
+            {/* 리뷰 이미지 목록 */}
+            {item.reviewImageUrls?.length > 0 && (
+              <ScrollView
+                style={Boolean(item.reviewDetail?.trim()) && styles.imageRow}
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.imageRowContent}>
+                {item.reviewImageUrls.map((img, idx) => (
+                  <AppImage key={idx} uri={img} style={styles.reviewImage} />
+                ))}
+              </ScrollView>
+            )}
+
+            {/* 사장님 한마디 */}
+            {item.replies?.length > 0 && (
+              <View style={styles.ownerReplyBox}>
+                <Text style={[FONTS.fs_12_medium, {color: COLORS.grayscale_400}]}>
+                  {t('common.aWordFromTheBoss')}
+                </Text>
+                <Text style={[FONTS.fs_14_regular]}>{item.replies[0]}</Text>
+              </View>
+            )}
+          </View>
+        )}
 
         {!isLastItem && <View style={styles.devide} />}
       </View>
@@ -175,7 +179,7 @@ const UserGuesthouseReviewList = () => {
   };
 
   if (loading) {
-    return <Loading title={t('common.loadingReviews')} />;
+    return <ScreenSkeleton layout={styles} title={t('common.loadingReviews')} />;
   }
   if (!reviews || reviews.length === 0) {
     return (

@@ -1,12 +1,14 @@
+import ScreenSkeleton from './LoadingSkeleton';
 import {useTranslation} from 'react-i18next';
-import React, {useMemo, useRef, useState, useCallback} from 'react';
+import React, {useEffect, useMemo, useRef, useState, useCallback} from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
   FlatList,
   ScrollView,
-  ActivityIndicator,
+  Platform,
+  RefreshControl,
 } from 'react-native';
 import dayjs from 'dayjs';
 import {useFocusEffect, useNavigation} from '@react-navigation/native';
@@ -17,13 +19,17 @@ import MeetFilterModal from '@components/modals/Meet/MeetFilterModal';
 import MeetSortModal from '@components/modals/Meet/MeetSortModal';
 import userMeetApi from '@utils/api/userMeetApi';
 import {toggleFavorite} from '@utils/toggleFavorite';
-import AppImage, {prefetchImageUrls} from '@components/AppImage';
+import {prefetchImageUrls} from '@components/AppImage';
+import AppImage from '@screens/_components/ContentImage';
 import {formatServiceRegion} from '@utils/formatServiceRegion';
 import {getPartyGuesthouseId} from '@utils/partyGuesthouse';
 
 import SearchIcon from '@assets/images/search_gray.svg';
 import FilterIcon from '@assets/images/filter_gray.svg';
+import ActiveFilterIcon from '@assets/images/scarlet_filter.svg';
+import {formatCurrency} from '@utils/localeFormat';
 import ChevronRightBlue from '@assets/images/chevron_right_blue.svg';
+import ChevronRightBlack from '@assets/images/chevron_right_black.svg';
 import HeartEmpty from '@assets/images/heart_empty.svg';
 import HeartFilled from '@assets/images/heart_filled.svg';
 import PeopleIcon from '@assets/images/people_gray.svg';
@@ -33,6 +39,28 @@ import {meetScales, stayTypes} from '@constants/meetOptions';
 import RegionChips from '@screens/(Common)/BottomTabs/Guesthouse/regions/RegionChips';
 import {useMeetRegionStore} from '../regions/store';
 import {withPartyRegion} from '../regions/params';
+
+const DEFAULT_FILTERS = {
+  hasApplied: false,
+  isGuest: null,
+  priceOption: 'all',
+};
+
+const FILTER_LABEL_KEYS = {
+  POTLUCK: 'common.potluck',
+  DINNER_PARTY: 'common.dinnerParty',
+  BOOK: 'common.reading',
+  WALK: 'common.walk',
+  PROGRAM: 'common.program',
+  FROM_3_TO_10: 'meet.310People',
+  FROM_11_TO_20: 'meet.1120People',
+  FROM_21_TO_30: 'meet.2130People',
+  FROM_31_TO_60: 'meet.3160People',
+  FREE: 'common.free',
+  UNDER_10000: 'meet.lessThan10000Won',
+  UNDER_30000: 'meet.lessThan30000Won',
+  UNDER_50000: 'meet.lessThan50000Won',
+};
 
 const getPartyDisplayKey = party => {
   if (party?.applicationType === 'ADVANCE') {
@@ -106,6 +134,8 @@ const MeetMain = () => {
   const {t} = useTranslation();
   const navigation = useNavigation();
   const inFlightKeyRef = useRef(null);
+  const requestIdRef = useRef(0);
+  const lastSuccessfulRequestRef = useRef(null);
   const region = useMeetRegionStore(state => state.region);
   const setRegion = useMeetRegionStore(state => state.setRegion);
 
@@ -114,16 +144,7 @@ const MeetMain = () => {
     useState(null);
   const [sortModalVisible, setSortModalVisible] = useState(false);
   const [sortOption, setSortOption] = useState('RECOMMEND');
-  const [filters, setFilters] = useState({
-    hasApplied: false,
-    contentTypes: undefined,
-    isGuest: null,
-    attendeeRange: undefined,
-    priceOption: 'all',
-    priceRange: undefined,
-    minPrice: undefined,
-    maxPrice: undefined,
-  });
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
 
   const [scaleId, setScaleId] = useState(null);
   const [stayId, setStayId] = useState(null);
@@ -139,79 +160,124 @@ const MeetMain = () => {
 
   const [meets, setMeets] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   const requestKey = useMemo(
     () => JSON.stringify({sortOption, scaleId, stayId, filters, region}),
     [sortOption, scaleId, stayId, filters, region],
   );
 
-  const fetchRecent = useCallback(async () => {
-    if (inFlightKeyRef.current === requestKey) {
-      return;
-    }
-
-    try {
-      inFlightKeyRef.current = requestKey;
-      setLoading(true);
-
-      const params = withPartyRegion({sortBy: sortOption}, region);
-      if (scaleId) {
-        params.isBigParty = isBigById[scaleId];
-      }
-      if (stayId) {
-        params.isGuest = isGuestById[stayId];
-      }
-      if (filters.contentTypes?.length) {
-        params.contentTypes = filters.contentTypes;
-      }
-      if (filters.isGuest !== null && filters.isGuest !== undefined) {
-        params.isGuest = filters.isGuest;
-      }
-      if (filters.attendeeRange) {
-        params.attendeeRange = filters.attendeeRange;
-      }
-      if (filters.priceRange) {
-        params.priceRange = filters.priceRange;
-      }
-      if (filters.minPrice !== undefined) {
-        params.minPrice = filters.minPrice;
-      }
-      if (filters.maxPrice !== undefined) {
-        params.maxPrice = filters.maxPrice;
-      }
-
-      const {data} = await userMeetApi.getRecentParties(params);
-      const list = Array.isArray(data) ? data : [];
+  const fetchRecent = useCallback(
+    async (force = false) => {
       if (inFlightKeyRef.current === requestKey) {
-        setMeets(list);
-        prefetchImageUrls(
-          list.map(item => item.partyImageUrl),
-          {limit: 8},
-        );
+        return;
       }
-    } catch (e) {
-      console.warn('getRecentParties error', e?.response?.data || e?.message);
-    } finally {
-      if (inFlightKeyRef.current === requestKey) {
+
+      const cached = lastSuccessfulRequestRef.current;
+      if (
+        Platform.OS !== 'web' &&
+        !force &&
+        cached?.key === requestKey &&
+        Date.now() - cached.completedAt < 30 * 1000
+      ) {
+        // A different region may still be loading when returning to this cache.
+        requestIdRef.current += 1;
         inFlightKeyRef.current = null;
+        setMeets(cached.items);
         setLoading(false);
+        setRefreshing(false);
+        return;
       }
-    }
-  }, [
-    requestKey,
-    sortOption,
-    scaleId,
-    stayId,
-    filters,
-    region,
-    isBigById,
-    isGuestById,
-  ]);
+
+      const requestId = ++requestIdRef.current;
+      try {
+        inFlightKeyRef.current = requestKey;
+        setLoading(true);
+        setRefreshing(force);
+        if (cached?.key !== requestKey) {
+          setMeets([]);
+        }
+
+        const params = withPartyRegion({sortBy: sortOption}, region);
+        if (scaleId) {
+          params.isBigParty = isBigById[scaleId];
+        }
+        if (stayId) {
+          params.isGuest = isGuestById[stayId];
+        }
+        if (filters.contentTypes?.length) {
+          params.contentTypes = filters.contentTypes;
+        }
+        if (filters.isGuest !== null && filters.isGuest !== undefined) {
+          params.isGuest = filters.isGuest;
+        }
+        if (filters.attendeeRange) {
+          params.attendeeRange = filters.attendeeRange;
+        }
+        if (filters.priceRange) {
+          params.priceRange = filters.priceRange;
+        }
+        if (filters.minPrice !== undefined) {
+          params.minPrice = filters.minPrice;
+        }
+        if (filters.maxPrice !== undefined) {
+          params.maxPrice = filters.maxPrice;
+        }
+
+        const {data} = await userMeetApi.getRecentParties(params);
+        const list = Array.isArray(data) ? data : [];
+        if (requestId === requestIdRef.current) {
+          lastSuccessfulRequestRef.current = {
+            key: requestKey,
+            completedAt: Date.now(),
+            items: list,
+          };
+          setMeets(list);
+          prefetchImageUrls(
+            list.map(item => item.partyImageUrl),
+            {limit: 8},
+          );
+        }
+      } catch (e) {
+        console.warn('getRecentParties error', e?.response?.data || e?.message);
+      } finally {
+        if (requestId === requestIdRef.current) {
+          inFlightKeyRef.current = null;
+          setLoading(false);
+          setRefreshing(false);
+        }
+      }
+    },
+    [
+      requestKey,
+      sortOption,
+      scaleId,
+      stayId,
+      filters,
+      region,
+      isBigById,
+      isGuestById,
+    ],
+  );
 
   useFocusEffect(
     useCallback(() => {
       fetchRecent();
     }, [fetchRecent]),
+  );
+
+  useEffect(
+    () =>
+      navigation.addListener('blur', () => {
+        setFilters(DEFAULT_FILTERS);
+        setFilterModalVisible(false);
+        setSortModalVisible(false);
+        setScaleId(null);
+        setStayId(null);
+        setSortOption('RECOMMEND');
+        setRegion('ALL');
+      }),
+    [navigation, setRegion],
   );
 
   const groupedGuesthouses = useMemo(() => {
@@ -310,29 +376,25 @@ const MeetMain = () => {
   const renderPartyItem = item => {
     const isFav = !!item.isLiked;
     return (
-      <TouchableOpacity
-        activeOpacity={1}
-        key={String(item.partyId)}
-        style={styles.partyCard}
-        onPress={() =>
-          navigation.navigate('MeetDetail', {partyId: item.partyId})
-        }>
+      <View key={String(item.partyId)} style={styles.partyCard}>
         <AppImage uri={item.partyImageUrl} style={styles.partyThumb} />
         <View style={styles.partyInfo}>
           <View style={styles.partyTopInfo}>
             <View style={styles.partyTitleRow}>
               <Text
                 style={[FONTS.fs_16_semibold, styles.partyTitle]}
-                numberOfLines={1}>
+                numberOfLines={2}>
                 {item.partyTitle}
               </Text>
               <TouchableOpacity
                 activeOpacity={1}
+                style={styles.partyFavoriteButton}
+                hitSlop={8}
                 onPress={() => handleToggleFavorite(item)}>
                 {isFav ? (
-                  <HeartFilled width={20} height={20} />
+                  <HeartFilled width={22} height={22} />
                 ) : (
-                  <HeartEmpty width={20} height={20} />
+                  <HeartEmpty width={22} height={22} />
                 )}
               </TouchableOpacity>
             </View>
@@ -354,17 +416,32 @@ const MeetMain = () => {
               </Text>
             </View>
           </View>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={styles.partyDetailsButton}
+            onPress={() =>
+              navigation.navigate('MeetDetail', {partyId: item.partyId})
+            }>
+            <Text style={[FONTS.fs_14_semibold, styles.partyTitleColor]}>
+              {t('meet.viewActivityDetails')}
+            </Text>
+            <ChevronRightBlack width={14} height={14} />
+          </TouchableOpacity>
         </View>
-      </TouchableOpacity>
+      </View>
     );
   };
 
-  const renderDateEvent = item => {
+  const renderFeatureCard = (item, daily = false) => {
     const guesthouseId = getPartyGuesthouseId(item);
     const start = dayjs(getPartyStartDateTime(item));
     const startTime =
       item?.partyStartTime?.slice(0, 5) ?? start.format('HH:mm');
     const endTime = item?.partyEndTime?.slice(0, 5);
+    const scheduleText = daily
+      ? item?.partyStartTime?.slice(0, 5) ??
+        (start.isValid() ? formatWhenTime(getPartyStartDateTime(item)) : '')
+      : `${start.format('YY.MM.DD (ddd)')} · ${startTime}`;
     const price = getPartyPrice(item);
     const handleMoveGuesthouse = () => {
       if (!guesthouseId) {
@@ -379,74 +456,108 @@ const MeetMain = () => {
     };
 
     return (
-      <View key={String(item.partyId)} style={styles.eventGuesthouseSection}>
-        {!!guesthouseId && (
-          <View style={styles.eventGuesthouseTitleRow}>
-            <Text style={[FONTS.fs_16_semibold, styles.guesthouseName]}>
-              {item.guesthouseName || t('common.guestHouse')}
-            </Text>
-            <TouchableOpacity
-              style={styles.moveGuesthouseButton}
-              activeOpacity={1}
-              onPress={handleMoveGuesthouse}>
-              <Text style={[FONTS.fs_12_medium, styles.moveGuesthouseText]}>
-                {t('common.goSeeGuesthouse')}
+      <View key={String(item.partyId)} style={styles.eventGroup}>
+          {!!guesthouseId && (
+            <View style={styles.eventHost}>
+              <Text
+                style={[FONTS.fs_16_semibold, styles.guesthouseName]}
+                numberOfLines={2}>
+                {item.guesthouseName || t('common.guestHouse')}
               </Text>
-              <ChevronRightBlue width={12} height={12} />
-            </TouchableOpacity>
-          </View>
-        )}
-        <TouchableOpacity
-          activeOpacity={1}
-          style={styles.eventCard}
-          onPress={() =>
-            navigation.navigate('MeetDetail', {partyId: item.partyId})
-          }>
-          <AppImage uri={item.partyImageUrl} style={styles.eventThumb} />
-          <View style={styles.eventPartyInfo}>
-            <Text
-              style={[FONTS.fs_16_semibold, styles.eventPartyTitle]}
-              numberOfLines={1}>
-              {item.partyTitle}
-            </Text>
-            <Text style={[FONTS.fs_12_medium, styles.eventMetaText]}>
-              {start.format('YY.MM.DD (ddd)')}
-            </Text>
-            <Text style={[FONTS.fs_12_medium, styles.eventMetaText]}>
-              {startTime}
-              {endTime ? ` ~ ${endTime}` : ''}
-            </Text>
-            {!!item.regionType && (
-              <View style={styles.eventMetaRow}>
-                <MapPinIcon width={16} height={16} />
-                <Text
-                  style={[FONTS.fs_12_medium, styles.eventMetaText]}
-                  numberOfLines={1}>
-                  {formatServiceRegion(item.regionType)}
+              <TouchableOpacity
+                style={styles.moveGuesthouseButton}
+                activeOpacity={1}
+                onPress={handleMoveGuesthouse}>
+                <Text style={[FONTS.fs_12_medium, styles.moveGuesthouseText]}>
+                  {t('common.goSeeGuesthouse')}
                 </Text>
-              </View>
-            )}
-            <View style={styles.eventMetaRow}>
-              <PeopleIcon width={16} height={16} />
-              <Text style={[FONTS.fs_12_medium, styles.eventMetaText]}>
-                {t('meet.maximumNumberOfPeopleValuePeople', {
-                  maxAttendance: item.maxAttendance,
-                })}
-              </Text>
+                <ChevronRightBlue width={12} height={12} />
+              </TouchableOpacity>
             </View>
-            <Text style={[FONTS.fs_14_semibold, styles.eventPrice]}>
-              {price === 0
-                ? t('common.free')
-                : t('common.valueWon', {value1: price.toLocaleString('ko-KR')})}
-            </Text>
+          )}
+        <View style={[styles.partyCard, styles.eventCard]}>
+          <AppImage uri={item.partyImageUrl} style={styles.eventThumb} />
+          <View style={[styles.partyInfo, styles.eventPartyInfo]}>
+            <View style={styles.partyTopInfo}>
+              <View style={daily ? styles.partyTitleRow : undefined}>
+                <Text
+                  style={[FONTS.fs_16_semibold, styles.eventPartyTitle, daily && styles.partyTitle]}
+                  numberOfLines={2}>
+                  {item.partyTitle}
+                </Text>
+                {daily && (
+                  <TouchableOpacity
+                    style={styles.partyFavoriteButton}
+                    hitSlop={8}
+                    onPress={() => handleToggleFavorite(item)}>
+                    {item.isLiked ? (
+                      <HeartFilled width={22} height={22} />
+                    ) : (
+                      <HeartEmpty width={22} height={22} />
+                    )}
+                  </TouchableOpacity>
+                )}
+              </View>
+              <Text style={[FONTS.fs_12_medium, styles.eventMetaText]}>
+                {scheduleText}
+                {endTime ? ` ~ ${endTime}` : ''}
+              </Text>
+              <View style={styles.eventMetaGroup}>
+                {!!item.regionType && (
+                  <View style={styles.eventMetaRow}>
+                    <MapPinIcon width={16} height={16} />
+                    <Text
+                      style={[FONTS.fs_12_medium, styles.eventMetaText]}
+                      numberOfLines={1}>
+                      {formatServiceRegion(item.regionType)}
+                    </Text>
+                  </View>
+                )}
+                <View style={styles.eventMetaRow}>
+                  <PeopleIcon width={16} height={16} />
+                  <Text style={[FONTS.fs_12_medium, styles.eventMetaText]}>
+                    {t('meet.maximumNumberOfPeopleValuePeople', {
+                      maxAttendance: item.maxAttendance,
+                    })}
+                  </Text>
+                </View>
+              </View>
+            </View>
+            <View style={styles.eventFooter}>
+              <Text style={[FONTS.fs_14_semibold, styles.eventPrice]}>
+                {price === 0
+                  ? t('common.free')
+                  : t('common.valueWon', {value1: price.toLocaleString('ko-KR')})}
+                {!daily && price > 0 ? ' ~' : null}
+              </Text>
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={[styles.partyDetailsButton, styles.eventDetailsButton]}
+                onPress={() =>
+                  navigation.navigate('MeetDetail', {partyId: item.partyId})
+                }>
+                <Text style={[FONTS.fs_14_semibold, styles.partyTitleColor]}>
+                  {t('meet.viewActivityDetails')}
+                </Text>
+                <ChevronRightBlack width={14} height={14} />
+              </TouchableOpacity>
+            </View>
           </View>
-        </TouchableOpacity>
+        </View>
       </View>
     );
   };
 
   // 게하 카드
   const renderGuesthouseItem = ({item}) => {
+    if (item.parties.length === 1) {
+      return (
+        <View style={styles.guesthouseSection}>
+          {renderFeatureCard(item.parties[0], true)}
+        </View>
+      );
+    }
+
     const handleMoveGuesthouse = () => {
       if (!item.guesthouseId) {
         return;
@@ -489,9 +600,13 @@ const MeetMain = () => {
             </View>
            </View> */}
 
-        <View style={styles.partyList}>
+        <ScrollView
+          horizontal
+          nestedScrollEnabled
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.partyList}>
           {item.parties.map(renderPartyItem)}
-        </View>
+        </ScrollView>
       </View>
     );
   };
@@ -501,12 +616,39 @@ const MeetMain = () => {
     setFilterModalVisible(true);
   };
 
+  const filterLabel = value =>
+    FILTER_LABEL_KEYS[value] && t(FILTER_LABEL_KEYS[value]);
+  const minPrice = filters.minPrice == null ? null : formatCurrency(filters.minPrice);
+  const maxPrice = filters.maxPrice == null ? null : formatCurrency(filters.maxPrice);
+  let priceLabel = filterLabel(filters.priceRange);
+  if (minPrice && maxPrice) {
+    priceLabel = `${minPrice} – ${maxPrice}`;
+  } else if (minPrice) {
+    priceLabel = `≥ ${minPrice}`;
+  } else if (maxPrice) {
+    priceLabel = `≤ ${maxPrice}`;
+  }
   const quickTags = [
-    {label: t('common.category'), target: 'category'},
-    {label: t('common.whoShouldParticipate'), target: 'guest'},
-    {label: t('common.garden'), target: 'capacity'},
-    {label: t('common.price'), target: 'price'},
+    {
+      label: t('common.category'),
+      target: 'category',
+      selected: filterLabel(filters.contentTypes?.[0]),
+    },
+    {
+      label: t('common.whoShouldParticipate'),
+      target: 'guest',
+      selected: filters.isGuest === true && t('common.forHotelGuestsOnly'),
+    },
+    {
+      label: t('common.garden'),
+      target: 'capacity',
+      selected: filterLabel(filters.attendeeRange),
+    },
+    {label: t('common.price'), target: 'price', selected: priceLabel},
   ];
+  const hasActiveFilters =
+    region !== 'ALL' || quickTags.some(tag => Boolean(tag.selected));
+  const DisplayFilterIcon = hasActiveFilters ? ActiveFilterIcon : FilterIcon;
 
   return (
     <View style={styles.container}>
@@ -535,6 +677,19 @@ const MeetMain = () => {
       <View style={styles.body}>
         <FlatList
           data={groupedGuesthouses}
+          {...(Platform.OS !== 'web'
+            ? {
+                initialNumToRender: 4,
+                maxToRenderPerBatch: 4,
+                windowSize: 7,
+                refreshControl: (
+                  <RefreshControl
+                    refreshing={refreshing}
+                    onRefresh={() => fetchRecent(true)}
+                  />
+                ),
+              }
+            : {})}
           keyExtractor={(item, index) =>
             item.guesthouseId
               ? String(item.guesthouseId)
@@ -550,10 +705,20 @@ const MeetMain = () => {
                 <View style={styles.filterRow}>
                   <TouchableOpacity
                     activeOpacity={1}
-                    style={styles.filterButton}
+                    style={[
+                      styles.filterButton,
+                      hasActiveFilters && styles.quickTagChipActive,
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityState={{selected: hasActiveFilters}}
                     onPress={() => openFilterModal(null)}>
-                    <FilterIcon width={18} height={18} />
-                    <Text style={[FONTS.fs_16_medium, styles.filterText]}>
+                    <DisplayFilterIcon width={18} height={18} />
+                    <Text
+                      style={[
+                        FONTS.fs_16_medium,
+                        styles.filterText,
+                        hasActiveFilters && styles.filterTextActive,
+                      ]}>
                       {t('common.filter')}
                     </Text>
                   </TouchableOpacity>
@@ -565,11 +730,16 @@ const MeetMain = () => {
                     {quickTags.map(tag => (
                       <TouchableOpacity
                         activeOpacity={1}
-                        key={tag.label}
-                        style={styles.quickTagChip}
+                        key={tag.target}
+                        style={[
+                          styles.quickTagChip,
+                          tag.selected && styles.quickTagChipActive,
+                        ]}
+                        accessibilityRole="button"
+                        accessibilityState={{selected: Boolean(tag.selected)}}
                         onPress={() => openFilterModal(tag.target)}>
                         <Text style={[FONTS.fs_14_medium, styles.quickTagText]}>
-                          {tag.label}
+                          {tag.selected || tag.label}
                         </Text>
                       </TouchableOpacity>
                     ))}
@@ -592,7 +762,9 @@ const MeetMain = () => {
                     style={[FONTS.fs_14_regular, styles.sectionDescription]}>
                     {t('meet.experienceSpecialEventsYouDonTWantToMiss')}
                   </Text>
-                  {dateEvents.map(renderDateEvent)}
+                  <View style={styles.eventList}>
+                    {dateEvents.map(item => renderFeatureCard(item))}
+                  </View>
                   {groupedGuesthouses.length > 0 && (
                     <View style={styles.dailySectionHeader}>
                       <Text style={[FONTS.fs_18_semibold, styles.sectionTitle]}>
@@ -612,15 +784,15 @@ const MeetMain = () => {
             </View>
           }
           ListEmptyComponent={
-            <View style={styles.emptyWrap}>
-              {loading ? (
-                <ActivityIndicator />
-              ) : dateEvents.length === 0 ? (
+            loading ? (
+              <ScreenSkeleton layout={styles} />
+            ) : dateEvents.length === 0 ? (
+              <View style={styles.emptyWrap}>
                 <Text style={[FONTS.fs_16_regular, styles.emptyText]}>
                   {t('meet.thereIsNoActivityToDisplay')}
                 </Text>
-              ) : null}
-            </View>
+              </View>
+            ) : null
           }
         />
       </View>

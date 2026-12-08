@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 
 import {FONTS} from '@constants/fonts';
-import AppImage from '@components/AppImage';
+import AppImage from '@screens/_components/ContentImage';
 import Avatar from '@components/Avatar';
 import ImageModal from '@components/modals/ImageModal';
 import userMeetApi from '@utils/api/userMeetApi';
@@ -227,9 +227,11 @@ const PartyReview = ({templateId, averageRating = 0, totalCount = 0}) => {
               </View>
             )}
 
-            <Text style={[FONTS.fs_14_regular, reviewStyles.reviewText]}>
-              {review.reviewDetail}
-            </Text>
+            {Boolean(review.reviewDetail?.trim()) && (
+              <Text style={[FONTS.fs_14_regular, reviewStyles.reviewText]}>
+                {review.reviewDetail}
+              </Text>
+            )}
           </View>
         );
       })}

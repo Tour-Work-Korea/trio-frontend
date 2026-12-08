@@ -18,6 +18,8 @@ import dayjs from 'dayjs';
 
 import SearchIcon from '@assets/images/search_gray.svg';
 import FilterIcon from '@assets/images/filter_gray.svg';
+import ActiveFilterIcon from '@assets/images/scarlet_filter.svg';
+import {formatCurrency} from '@utils/localeFormat';
 import CalendarIcon from '@assets/images/calendar_gray.svg';
 import Person from '@assets/images/person20_gray.svg';
 import FillHeart from '@assets/images/heart_filled.svg';
@@ -37,8 +39,8 @@ import {useGuesthouseRegionStore} from '../regions/store';
 import DateGuestModal from '@components/modals/Guesthouse/DateGuestModal';
 import GuesthouseFilterModal from '@components/modals/Guesthouse/GuesthouseFilterModal';
 import {COLORS} from '@constants/colors';
-import AppImage from '@components/AppImage';
-import Loading from '@components/Loading';
+import AppImage from '@screens/_components/ContentImage';
+import ScreenSkeleton from './LoadingSkeleton';
 import EmptyState from '@components/EmptyState';
 import {toggleFavorite} from '@utils/toggleFavorite';
 import {trimJejuPrefix} from '@utils/formatAddress';
@@ -354,6 +356,40 @@ const GuesthouseList = () => {
     childCount,
   });
   const [sortBy, setSortBy] = useState(routeSortBy);
+  useEffect(
+    () =>
+      navigation.addListener('blur', () => {
+        setFilterModalVisible(false);
+        if (filterApplied || sortBy !== 'RECOMMEND' || region !== 'ALL') {
+          setFilterOptions(DEFAULT_FILTER_OPTIONS);
+          setFilterApplied(false);
+          setSortBy('RECOMMEND');
+          setRegion('ALL');
+          resetListState();
+        }
+      }),
+    [navigation, filterApplied, sortBy, region, setRegion, resetListState],
+  );
+
+  const hasActiveFilters =
+    filterApplied || sortBy !== 'RECOMMEND' || region !== 'ALL';
+  const DisplayFilterIcon = hasActiveFilters ? ActiveFilterIcon : FilterIcon;
+  const roomTypeLabel = {
+    '일반 객실': 'common.standardRoom',
+    도미토리: 'guesthouse.dormitory',
+  }[filterOptions.roomType];
+  const sortLabel = {
+    LOW_PRICE: 'guesthouse.lowestPrice',
+    HIGH_PRICE: 'guesthouse.highestPrice',
+    LIKE_COUNT: 'guesthouse.favoriteList',
+  }[sortBy];
+  const appliedDetails = [
+    roomTypeLabel && t(roomTypeLabel),
+    (filterOptions.minPrice !== DEFAULT_FILTER_OPTIONS.minPrice ||
+      filterOptions.maxPrice !== DEFAULT_FILTER_OPTIONS.maxPrice) &&
+      `${formatCurrency(filterOptions.minPrice)} – ${formatCurrency(filterOptions.maxPrice)}`,
+    sortLabel && t(sortLabel),
+  ].filter(Boolean);
   const [filterResultCount] = useState(null);
   const homeBackTranslateX = useRef(new Animated.Value(0)).current;
   const screenWidth = useMemo(() => Dimensions.get('window').width, []);
@@ -786,12 +822,22 @@ const GuesthouseList = () => {
         </TouchableOpacity>
         <TouchableOpacity
           activeOpacity={1}
-          style={styles.filterButtonContainer}
+          style={[
+            styles.filterButtonContainer,
+            hasActiveFilters && styles.categoryFilterChipActive,
+          ]}
+          accessibilityRole="button"
+          accessibilityState={{selected: hasActiveFilters}}
           onPress={() => {
             setFilterModalVisible(true);
           }}>
-          <FilterIcon width={18} height={18} />
-          <Text style={[FONTS.fs_14_medium, styles.filterText]}>
+          <DisplayFilterIcon width={18} height={18} />
+          <Text
+            style={[
+              FONTS.fs_14_medium,
+              styles.filterText,
+              hasActiveFilters && styles.categoryFilterTextActive,
+            ]}>
             {t('common.filter')}
           </Text>
         </TouchableOpacity>
@@ -829,6 +875,19 @@ const GuesthouseList = () => {
             </TouchableOpacity>
           );
         })}
+        {appliedDetails.map(label => (
+          <View
+            key={label}
+            style={[
+              styles.categoryFilterChip,
+              styles.categoryFilterChipActive,
+              styles.appliedFilterChip,
+            ]}>
+            <Text style={[FONTS.fs_14_medium, styles.categoryFilterTextActive]}>
+              {label}
+            </Text>
+          </View>
+        ))}
       </ScrollView>
 
       {isMapView ? (
@@ -868,7 +927,7 @@ const GuesthouseList = () => {
           key={`guesthouse-list-view-${viewModeVersion}`}
           style={styles.guesthouseListContainer}>
           {isInitialLoading ? (
-            <Loading title={t('guesthouse.loadingAccommodations')} />
+            <ScreenSkeleton layout={styles} title={t('guesthouse.loadingAccommodations')} />
           ) : filteredGuesthouses.length === 0 ? (
             <EmptyState
               icon={SearchEmpty}
@@ -877,6 +936,7 @@ const GuesthouseList = () => {
             />
           ) : (
             <FlatList
+              {...(Platform.OS === 'ios' ? {initialNumToRender: 4, maxToRenderPerBatch: 4, windowSize: 7} : {})}
               key={`guesthouse-list-flatlist-${viewModeVersion}`}
               data={filteredGuesthouses}
               style={styles.list}

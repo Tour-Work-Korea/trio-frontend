@@ -11,6 +11,8 @@ import {toAcceptLanguage} from '../../i18n';
 import {localizeApiError} from '@utils/localizedError';
 
 const API_BASE_URL = ENV_API_BASE_URL ?? '';
+const GET_RETRY_LIMIT = 2;
+const GET_RETRY_BASE_DELAY_MS = 350;
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -92,6 +94,23 @@ const shouldLogSummaryPayload = config =>
 const getLogPayload = (data, config) =>
   shouldLogSummaryPayload(config) ? summarizePayload(data) : data;
 
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+const shouldRetryGetRequest = (config, error) => {
+  if (
+    !config ||
+    config.method?.toLowerCase() !== 'get' ||
+    error?.code === 'ERR_CANCELED'
+  ) {
+    return false;
+  }
+
+  const status = error?.response?.status;
+  // Authentication failures are handled by the refresh flow below. Client
+  // errors should be corrected by the caller rather than repeated.
+  return !status || status === 408 || status === 429 || status >= 500;
+};
+
 // REQUEST
 api.interceptors.request.use(
   async config => {
@@ -168,6 +187,19 @@ api.interceptors.response.use(
     if (original?.url?.includes('/auth/refresh')) {
       log.warn(`🧯 [${id}] refresh call itself failed — no retry`);
       return Promise.reject(err);
+    }
+
+    if (shouldRetryGetRequest(original, err)) {
+      const retryCount = original._networkRetryCount ?? 0;
+      if (retryCount < GET_RETRY_LIMIT) {
+        original._networkRetryCount = retryCount + 1;
+        const delay = GET_RETRY_BASE_DELAY_MS * 2 ** retryCount;
+        log.info(
+          `🔁 [${id}] transient GET failure → retry ${original._networkRetryCount}/${GET_RETRY_LIMIT}`,
+        );
+        await wait(delay);
+        return api(original);
+      }
     }
 
     if (original?.withAuth === false) {
