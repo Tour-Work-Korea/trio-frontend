@@ -195,6 +195,14 @@ jobs:
             echo "${{ secrets.GOOGLE_SERVICE_INFO_PLIST_PROD_BASE64 }}" | base64 --decode > apps/mobile/ios/GoogleService-Info.plist
           fi
 
+      # Non-secret identifiers only: shows which Firebase project this build will register push tokens with.
+      - name: Print Firebase project
+        run: |
+          PLIST=apps/mobile/ios/GoogleService-Info.plist
+          for KEY in PROJECT_ID GCM_SENDER_ID BUNDLE_ID; do
+            echo "Firebase $KEY: $(/usr/libexec/PlistBuddy -c "Print :$KEY" "$PLIST")"
+          done
+
       # --------------------------------
       # Build & Upload
       # --------------------------------
