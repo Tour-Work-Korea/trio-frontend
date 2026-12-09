@@ -151,8 +151,22 @@ jobs:
 
           echo "📦 Loading env from $BASE_PATH"
 
+          CHAT_ENV="$ENV"
+          if ! CHAT_BASE_URL=$(aws ssm get-parameter \
+            --name "/workaway/${CHAT_ENV}/chat.base-url" \
+            --query Parameter.Value --output text); then
+            echo "Failed to read CHAT_BASE_URL for this build environment" >&2
+            exit 1
+          fi
+
+          case "${CHAT_ENV}:${CHAT_BASE_URL}" in
+            dev:https://chat-dev.ddakji.kr|prod:https://chat.ddakji.kr) ;;
+            *) echo "Unexpected CHAT_BASE_URL for this build environment" >&2; exit 1 ;;
+          esac
+
           cat <<EOF > apps/mobile/ios/.env
           API_BASE_URL=$(aws ssm get-parameter --name $BASE_PATH/API_BASE_URL --with-decryption --query Parameter.Value --output text)
+          CHAT_BASE_URL=$CHAT_BASE_URL
           WEB_BASE_URL=$(aws ssm get-parameter --name $BASE_PATH/WEB_BASE_URL --with-decryption --query Parameter.Value --output text)
           KAKAO_JS_KEY=$(aws ssm get-parameter --name $BASE_PATH/KAKAO_JS_KEY --with-decryption --query Parameter.Value --output text)
           KAKAO_NATIVEAPP_KEY=$(aws ssm get-parameter --name $BASE_PATH/KAKAO_NATIVEAPP_KEY --with-decryption --query Parameter.Value --output text)
