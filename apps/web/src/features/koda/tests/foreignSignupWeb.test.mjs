@@ -32,7 +32,16 @@ test(`English signup preserves fields and continues without another registration
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   const previousWindow = globalThis.window;
   globalThis.__foreignSignupTest = {payload: null, nickname: null, scenario, signups: 0, logins: 0};
-  globalThis.window = {sessionStorage: {getItem: () => JSON.stringify({target:'/koda/event/?id=party-3982&lang=en',createdAt:Date.now()})}, location: {replace: target => {globalThis.__foreignSignupTest.returnedTo = target;}}};
+  const savedAuthReturn = JSON.stringify({
+    target: '/koda/event/?id=party-3982&lang=en',
+    createdAt: Date.now(),
+  });
+  globalThis.window = {
+    sessionStorage: {getItem: () => savedAuthReturn},
+    location: {
+      replace: target => {globalThis.__foreignSignupTest.returnedTo = target;},
+    },
+  };
   let tree;
   try {
     const outfile = path.join(temp, 'screen.cjs');
