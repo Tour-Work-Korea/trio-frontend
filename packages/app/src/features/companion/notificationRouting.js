@@ -62,6 +62,21 @@ export const isCompanionNotification = notification => {
   );
 };
 
+// The room on screen already shows the message, so its notifications are not
+// announced again. Matched by room id only: chat pushes arrive with
+// type "MESSAGE" and carry COMPANION_CHAT_MESSAGE under notificationType.
+export const isNotificationForOpenChatRoom = (notification, route) => {
+  if (route?.name !== 'CompanionChat') {
+    return false;
+  }
+  const openRoomId = idValue(route.params?.roomId);
+
+  return (
+    openRoomId != null &&
+    openRoomId === idValue(companionNotificationValue(notification, 'roomId'))
+  );
+};
+
 const companionIdFromRoom = room =>
   idValue(room?.companionId) ||
   idValue(room?.contextId) ||

@@ -11,6 +11,7 @@ import {mapRemoteMessage} from '../../../packages/app/src/components/InAppNotifi
 import {
   companionNotificationValue,
   isCompanionNotification,
+  isNotificationForOpenChatRoom,
 } from '../../../packages/app/src/features/companion/notificationRouting';
 
 describe('in-app notification presentation', () => {
@@ -75,5 +76,46 @@ describe('in-app notification presentation', () => {
     );
     expect(companionNotificationValue(payload, 'roomId')).toBe('42');
     expect(companionNotificationValue(payload, 'companionId')).toBe('7');
+  });
+});
+
+describe('open chat room suppression', () => {
+  // Shape the backend sends for a chat message push: the generic "type" is
+  // "MESSAGE" and the notification type travels under "notificationType".
+  const chatPush = {
+    type: 'MESSAGE',
+    roomId: '17',
+    companionId: '3',
+    notificationType: 'COMPANION_CHAT_MESSAGE',
+  };
+  const chatRoute = roomId => ({name: 'CompanionChat', params: {roomId}});
+
+  test.each([
+    ['the open room, string param', chatPush, chatRoute('17'), true],
+    ['the open room, numeric param', chatPush, chatRoute(17), true],
+    [
+      'the open room, room alias key',
+      {type: 'NOTICE', chatRoomId: '17'},
+      chatRoute('17'),
+      true,
+    ],
+    ['another chat room', chatPush, chatRoute('18'), false],
+    [
+      'a chat sub screen of the same room',
+      chatPush,
+      {name: 'CompanionChatInfo', params: {roomId: '17'}},
+      false,
+    ],
+    ['a non-chat screen', chatPush, {name: 'HomeMain'}, false],
+    ['no active route', chatPush, null, false],
+    ['a chat route without a room id', chatPush, chatRoute(undefined), false],
+    [
+      'a notification without a room id',
+      {type: 'ALL_NOTICE'},
+      chatRoute('17'),
+      false,
+    ],
+  ])('%s', (_name, data, route, expected) => {
+    expect(isNotificationForOpenChatRoom(data, route)).toBe(expected);
   });
 });
