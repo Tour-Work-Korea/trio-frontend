@@ -15,6 +15,7 @@ import PartyCancelledIcon from '@assets/images/noti_party_cancelled.svg';
 import PartyConfirmedIcon from '@assets/images/noti_party_confirmed.svg';
 import {
   isCompanionNotification,
+  isNotificationForOpenChatRoom,
   companionNotificationValue,
 } from '../features/companion/notificationRouting';
 import {navigationRef} from '@utils/navigationService';
@@ -182,14 +183,11 @@ export default function InAppNotificationBanner() {
 
   useEffect(() => {
     const unsubscribe = subscribeForegroundNotification(remoteMessage => {
-      const currentRoute = navigationRef.getCurrentRoute();
       if (
-        String(
-          companionNotificationValue(remoteMessage?.data, 'type') || '',
-        ).toUpperCase() === 'COMPANION_CHAT_MESSAGE' &&
-        currentRoute?.name === 'CompanionChat' &&
-        String(currentRoute.params?.roomId) ===
-          String(companionNotificationValue(remoteMessage.data, 'roomId'))
+        isNotificationForOpenChatRoom(
+          remoteMessage?.data,
+          navigationRef.getCurrentRoute(),
+        )
       ) {
         return;
       }
