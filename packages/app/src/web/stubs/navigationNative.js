@@ -532,7 +532,7 @@ function parseRouteFromUrl() {
     return null;
   }
 
-  const pathname = window.location.pathname || WEB_ROUTES.HOME;
+  const pathname = window.location.pathname.replace(/\/+$/, '') || WEB_ROUTES.HOME;
   const invitation =
     parseInvitationLink(pathname + window.location.hash) ||
     parseInvitationLink(pathname);

@@ -103,6 +103,7 @@ export default defineConfig(({mode}) => {
     'globalThis.__TRIO_ENV__': JSON.stringify(clientEnv),
   },
   resolve: {
+    dedupe: ['react', 'react-dom'],
     extensions: [
       '.web.js',
       '.web.jsx',
@@ -183,6 +184,7 @@ export default defineConfig(({mode}) => {
     },
   },
   optimizeDeps: {
+    include: ['react', 'react-dom', 'react-dom/client', 'react-native-web'],
     exclude: [
       'react-native',
       'react-native-reanimated',
