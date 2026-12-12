@@ -152,14 +152,32 @@ jobs:
         if: steps.target.outputs.deploy_env == 'prod' && steps.scope.outputs.value == 'full'
         run: cp apps/web/deploy/prod/naver3e5c2e4e4e8da9882b7122d6c0ec4c06.html apps/web/dist/
 
+      - name: Generate production sitemap
+        id: sitemap
+        if: steps.target.outputs.deploy_env == 'prod' && steps.scope.outputs.value == 'full'
+        run: |
+          API_BASE_URL="$(sed -n 's/^API_BASE_URL=//p' .env)"
+          if API_BASE_URL="$API_BASE_URL" timeout 120s node apps/web/scripts/generate-sitemap.mjs apps/web/dist/sitemap.xml; then
+            echo "generated=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Sitemap generation failed; preserving the deployed sitemap."
+            echo "generated=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Upload immutable KODA assets first
         run: |
           aws s3 sync apps/web/dist-koda/koda-assets/build/ "s3://${S3_BUCKET}/${S3_PREFIX}/koda-assets/build/" --cache-control "public,max-age=31536000,immutable"
 
       - name: Upload full web release
         if: steps.scope.outputs.value == 'full'
+        env:
+          SITEMAP_GENERATED: ${{ steps.sitemap.outputs.generated }}
         run: |
-          aws s3 sync apps/web/dist/ "s3://${S3_BUCKET}/${S3_PREFIX}/" --delete --exclude "koda-assets/build/*" --exclude "koda/entry.js" --cache-control "no-cache"
+          EXCLUDES=(--exclude "koda-assets/build/*" --exclude "koda/entry.js" --exclude "sitemap.xml.tmp")
+          if [ "$DEPLOY_ENV" = "prod" ] && [ "$SITEMAP_GENERATED" != "true" ]; then
+            EXCLUDES+=(--exclude "sitemap.xml")
+          fi
+          aws s3 sync apps/web/dist/ "s3://${S3_BUCKET}/${S3_PREFIX}/" --delete "${EXCLUDES[@]}" --cache-control "no-cache"
 
       - name: Upload only KODA pages and media
         if: steps.scope.outputs.value == 'koda'
