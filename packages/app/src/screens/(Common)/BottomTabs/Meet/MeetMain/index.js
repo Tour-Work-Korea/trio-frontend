@@ -268,7 +268,7 @@ const MeetMain = () => {
 
   useEffect(
     () =>
-      navigation.addListener('blur', () => {
+      navigation.addListener?.('blur', () => {
         setFilters(DEFAULT_FILTERS);
         setFilterModalVisible(false);
         setSortModalVisible(false);

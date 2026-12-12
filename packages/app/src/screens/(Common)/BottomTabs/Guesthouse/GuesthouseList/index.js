@@ -358,7 +358,7 @@ const GuesthouseList = () => {
   const [sortBy, setSortBy] = useState(routeSortBy);
   useEffect(
     () =>
-      navigation.addListener('blur', () => {
+      navigation.addListener?.('blur', () => {
         setFilterModalVisible(false);
         if (filterApplied || sortBy !== 'RECOMMEND' || region !== 'ALL') {
           setFilterOptions(DEFAULT_FILTER_OPTIONS);
