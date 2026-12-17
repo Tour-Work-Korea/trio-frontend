@@ -1,118 +1,140 @@
 import React from 'react';
+import TripHero from './TripHero.jsx';
+import {SectionTitle} from './TripSections.jsx';
 import {formatPrice} from './model.js';
 
 export default function BusanTrip({trip, share}) {
   const ended = Date.now() >= Date.parse(trip.endDate);
+  const startingPrice = Math.min(
+    ...trip.priceOptions.map(option => option.amount),
+  );
   return (
-    <main id="trip-main" className="td-detail td-busan">
-      <section className="td-detail-hero" aria-labelledby="trip-title">
-        <div className="td-detail-intro">
-          <p className="td-collaboration">{trip.collaboration}</p>
-          <h1 id="trip-title">{trip.title}</h1>
-          <p>{trip.subtitle}</p>
-          <p className="td-detail-date">
-            {trip.dates} · {trip.duration}
-          </p>
-          <div className="td-detail-actions">
-            <a className="td-button" href="#booking">
-              참가 안내 <span aria-hidden="true">↓</span>
-            </a>
-            {share}
-          </div>
-        </div>
-        <img
-          className="td-detail-poster"
-          src={trip.hero}
-          alt={trip.heroAlt}
-          width="1024"
-          height="1280"
-          fetchPriority="high"
-        />
-      </section>
+    <>
+      <main id="trip-main" className="ti-detail ti-busan-detail">
+        <TripHero trip={trip} share={share} />
+        <section className="nm-at-a-glance" aria-label="여행 핵심 정보">
+          <dl className="nm-facts">
+            <div>
+              <dt>일정</dt>
+              <dd>
+                {trip.dates}
+                <small>{trip.duration} · 저녁 6시 시작</small>
+              </dd>
+            </div>
+            <div>
+              <dt>장소</dt>
+              <dd>
+                {trip.stay.name}
+                <small>{trip.stay.address}</small>
+              </dd>
+            </div>
+            <div>
+              <dt>참가비</dt>
+              <dd>
+                {formatPrice(startingPrice)}부터
+                <small>프로그램만 참여 가능</small>
+              </dd>
+            </div>
+          </dl>
+        </section>
 
-      <nav className="td-section-nav" aria-label="여행 상세 목차">
-        <a href="#highlights">프로그램</a>
-        <a href="#schedule">시간표</a>
-        <a href="#booking">참가 안내</a>
-      </nav>
+        <nav
+          className="nm-section-nav ti-detail-nav"
+          aria-label="여행 상세 목차">
+          <a href="#highlights">프로그램</a>
+          <a href="#schedule">일정</a>
+          <a href="#booking">신청 안내</a>
+        </nav>
 
-      <section
-        className="td-detail-section"
-        id="highlights"
-        aria-labelledby="highlights-title">
-        <h2 id="highlights-title">마지막 밤부터 첫 아침까지</h2>
-        <p>
-          혼자 와도 좋아요. 웰컴 드링크를 마시며 인사하고 올해의 이야기를
-          나눠요.
-        </p>
-        <div className="td-highlights">
-          {trip.highlights.map(item => (
-            <article key={item.title}>
-              <img
-                src={item.image}
-                alt=""
-                width="1024"
-                height="1280"
-                loading="lazy"
-              />
-              <h3>{item.title}</h3>
-              <p>{item.description}</p>
-            </article>
-          ))}
-        </div>
-      </section>
+        <section className="nm-section" id="highlights">
+          <SectionTitle
+            title="마지막 밤부터 첫 아침까지"
+            subtitle="혼자 와도 좋아요. 웰컴 드링크를 마시며 인사하고 올해의 이야기를 나눠요."
+          />
+          <ul className="nm-highlights ti-poster-highlights">
+            {trip.highlights.map(item => (
+              <li key={item.title}>
+                <h3>{item.title}</h3>
+                <p>{item.description}</p>
+                <img
+                  src={item.image}
+                  alt=""
+                  width="1024"
+                  height="1280"
+                  loading="lazy"
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
 
-      <section
-        className="td-detail-section"
-        id="schedule"
-        aria-labelledby="schedule-title">
-        <h2 id="schedule-title">1박 2일 시간표</h2>
-        <div className="td-schedule">
+        <section className="nm-section nm-schedule" id="schedule">
+          <SectionTitle title="1박 2일 시간표" />
           {trip.schedule.map(day => (
-            <article key={day.date}>
-              <p>{day.date}</p>
-              <h3>{day.title}</h3>
+            <section className="nm-day-panel ti-busan-day" key={day.date}>
+              <h3>
+                {day.date}
+                <span>{day.title}</span>
+              </h3>
               <dl>
                 {day.entries.map(([time, title]) => (
-                  <div key={time}>
+                  <div className="nm-timeline-row" key={time}>
                     <dt>{time}</dt>
                     <dd>{title}</dd>
                   </div>
                 ))}
               </dl>
-            </article>
+            </section>
           ))}
-        </div>
-      </section>
+        </section>
 
-      <section
-        className="td-detail-section td-booking"
-        id="booking"
-        aria-labelledby="booking-title">
-        <div>
-          <h2 id="booking-title">참가 안내</h2>
-          <p>숙박 없이 프로그램만 참여할 수 있어요.</p>
-          <dl className="td-options">
+        <section className="nm-section nm-booking" id="booking">
+          <SectionTitle
+            title="참가비와 신청"
+            subtitle="숙박 없이 프로그램만 참여할 수 있어요."
+          />
+          <p className="nm-price-caption">
+            <span>참가 옵션</span>
+            <small>1인 기준</small>
+          </p>
+          <div className="nm-price-grid">
             {trip.priceOptions.map(option => (
-              <div key={option.id}>
-                <dt>{option.name}</dt>
-                <dd>{formatPrice(option.amount)}</dd>
-              </div>
+              <article className="nm-price-option" key={option.id}>
+                <div className="nm-price-top">
+                  <h3>{option.name}</h3>
+                </div>
+                <div className="nm-price-bottom">
+                  <strong className="nm-option-price">
+                    {formatPrice(option.amount)}
+                  </strong>
+                </div>
+              </article>
             ))}
-          </dl>
-        </div>
-        <div className="td-venue">
-          <h3>{trip.stay.name}</h3>
-          <address>{trip.stay.address}</address>
-          <a href={trip.stay.url}>
-            숙소 자세히 보기 <span aria-hidden="true">↗</span>
-          </a>
-          <a className="td-button" href={trip.contentUrl}>
+          </div>
+          <a className="nm-button ti-booking-link" href={trip.contentUrl}>
             {ended ? '게딱지에서 지난 프로그램 보기' : '게딱지에서 신청하기'}{' '}
             <span aria-hidden="true">↗</span>
           </a>
+        </section>
+
+        <section className="nm-section nm-stay">
+          <SectionTitle title="어디에서 머무나요?" />
+          <p className="nm-stay-name">{trip.stay.name}</p>
+          <address>{trip.stay.address}</address>
+          <a className="nm-text-link" href={trip.stay.url}>
+            숙소 자세히 보기 <span aria-hidden="true">↗</span>
+          </a>
+        </section>
+      </main>
+      <aside className="nm-booking-bar" aria-label="부산 트립 신청 안내">
+        <div>
+          <span>{trip.duration} · 1인 기준</span>
+          <strong>{formatPrice(startingPrice)}부터</strong>
         </div>
-      </section>
-    </main>
+        <a className="nm-button" href="#booking">
+          참가비 보기 <span aria-hidden="true">↗</span>
+        </a>
+      </aside>
+    </>
   );
 }

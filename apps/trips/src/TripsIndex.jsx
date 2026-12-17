@@ -2,68 +2,81 @@ import React from 'react';
 import TripsHeader from './TripsHeader.jsx';
 import {ilowaBusan} from './data/ilowaBusan.js';
 import {regroundJeju} from './data/regroundJeju.js';
-import './trip-directory.css';
+import './trips-index.css';
 
 const featured = [ilowaBusan, regroundJeju];
 
-export function TripDirectory({title = '어디로 떠나볼까요?'}) {
+export function TripDirectory() {
   return (
-    <section
-      className="td-directory"
-      id="program-list"
-      aria-labelledby="program-title">
-      <h2 id="program-title">{title}</h2>
-      <div className="td-grid">
+    <div id="program-list">
+      <nav className="ti-destinations" aria-label="지역별 트립">
         {featured.map(trip => (
-          <a
-            className={`td-card td-card-${trip.slug}`}
-            key={trip.slug}
-            href={`/trips/${trip.slug}/`}>
-            <div className="td-card-image">
-              <img src={trip.cover ?? trip.hero} alt="" />
-            </div>
-            <div className="td-card-copy">
-              <div className="td-card-meta">
-                <span>{trip.destination}</span>
-                {trip.recruitmentStatus && (
-                  <span className="td-status">{trip.recruitmentStatus}</span>
-                )}
-              </div>
-              <h3>{trip.title}</h3>
-              <p>{trip.subtitle}</p>
-              {!trip.recruitmentStatus && (
-                <p className="td-card-date">
-                  {trip.dates} · {trip.duration}
-                </p>
-              )}
-              <span className="td-card-link">
-                트립 자세히 보기 <span aria-hidden="true">↗</span>
-              </span>
-            </div>
+          <a key={trip.slug} href={`#${trip.slug}`}>
+            {trip.destination}
+            <span>{trip.recruitmentStatus ?? trip.dates}</span>
           </a>
         ))}
-      </div>
-    </section>
+      </nav>
+      {featured.map((trip, index) => {
+        const href = `/trips/${trip.slug}/`;
+        return (
+          <section
+            className="ti-cover ti-directory-cover"
+            id={trip.slug}
+            key={trip.slug}
+            aria-labelledby={`${trip.slug}-title`}>
+            <a
+              className="ti-cover-poster"
+              href={href}
+              aria-label={`${trip.title} 자세히 보기`}>
+              <img
+                src={trip.directoryPoster ?? trip.hero}
+                width={trip.directoryPoster ? 787 : 1024}
+                height={trip.directoryPoster ? 1000 : 1280}
+                alt=""
+                loading={index === 0 ? 'eager' : 'lazy'}
+                fetchPriority={index === 0 ? 'high' : undefined}
+              />
+            </a>
+            <div className="ti-trip-summary">
+              <h2 id={`${trip.slug}-title`}>{trip.title}</h2>
+              <dl className="nm-facts ti-directory-facts">
+                <div>
+                  <dt>{trip.recruitmentStatus ? '모집' : '일정'}</dt>
+                  <dd>
+                    {trip.recruitmentStatus ??
+                      `${trip.dates} · ${trip.duration}`}
+                  </dd>
+                </div>
+                <div>
+                  <dt>장소</dt>
+                  <dd>{trip.stay.name}</dd>
+                </div>
+              </dl>
+            </div>
+            <div className="ti-cover-copy">
+              <p>{trip.subtitle}</p>
+              <a className="ti-mint-link" href={href}>
+                {trip.destination} 트립 자세히 보기{' '}
+                <span aria-hidden="true">⟶</span>
+              </a>
+            </div>
+          </section>
+        );
+      })}
+    </div>
   );
 }
 
 export default function TripsIndex() {
   return (
-    <>
+    <main id="trip-main" className="nm-program-index">
       <a className="nm-skip" href="#program-list">
         여행 프로그램으로 건너뛰기
       </a>
       <TripsHeader />
-      <main id="trip-main">
-        <section className="td-intro" aria-labelledby="directory-title">
-          <h1 id="directory-title">낭만모드</h1>
-          <p>혼자 떠나도, 함께하게 되는 여행.</p>
-          <a href="#program-list">
-            여행 프로그램 보기 <span aria-hidden="true">↓</span>
-          </a>
-        </section>
-        <TripDirectory />
-      </main>
-    </>
+      <h1 className="ti-visually-hidden">낭만모드 트립</h1>
+      <TripDirectory />
+    </main>
   );
 }

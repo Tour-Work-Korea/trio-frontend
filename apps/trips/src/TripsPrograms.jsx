@@ -15,7 +15,7 @@ export default function TripsPrograms({programs = trips}) {
       <div className="ti-list-heading">
         <h1>프로그램</h1>
       </div>
-      <TripDirectory title="여행 프로그램" />
+      <TripDirectory />
       <TripProgramsGrid
         programs={programs}
         id="optional-programs"

@@ -135,14 +135,16 @@
   margin: 0 20px;
   padding: 19px 0 0;
 }
-.ti-trip-summary h1 {
+.ti-trip-summary h1,
+.ti-trip-summary h2 {
   font-size: clamp(24px, 6.8vw, 28px);
   font-weight: 800;
   line-height: 1.2;
   letter-spacing: -1.7px;
   margin: 0;
 }
-.ti-trip-summary h1::after {
+.ti-trip-summary h1::after,
+.ti-trip-summary h2::after {
   display: block;
   width: 42px;
   height: 5px;
@@ -209,4 +211,127 @@
 }
 .nm-program-index .nm-inclusions > div:first-child li + li {
   margin-top: 5px;
+}
+
+.ti-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ti-destinations {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 12px 16px;
+}
+
+.ti-destinations a {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 49px;
+  padding: 4px 8px;
+  border: 1px solid #d3ded7;
+  border-radius: 16px;
+  background: #f6faf7;
+  color: var(--nm-ink);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.ti-destinations a:hover {
+  border-color: #252525;
+  background: var(--ti-mint);
+}
+
+.ti-destinations span {
+  margin-top: 2px;
+  color: var(--nm-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.ti-directory-cover + .ti-directory-cover {
+  border-top: 1px solid var(--nm-line);
+  padding-top: 18px;
+}
+
+.ti-directory-facts {
+  margin-top: 10px;
+}
+
+.ti-directory-facts > div {
+  grid-template-columns: 42px minmax(0, 1fr);
+}
+
+.ti-detail .nm-hero-photo img {
+  width: 100%;
+  height: auto;
+}
+
+.ti-detail .nm-share button {
+  width: 44px;
+  height: 44px;
+}
+
+.ti-detail-nav {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ti-poster-highlights img {
+  width: 100%;
+  height: auto;
+  margin-top: 14px;
+  border: 1px solid var(--nm-line);
+  border-radius: 4px;
+}
+
+.ti-busan-day + .ti-busan-day {
+  margin-top: 24px;
+}
+
+.ti-busan-day h3 {
+  font-size: 16px;
+}
+
+.ti-busan-day h3 span {
+  margin-left: 8px;
+  color: var(--nm-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.ti-busan-day dl {
+  margin: 4px 0 0;
+}
+
+.ti-busan-day dt {
+  align-self: center;
+  color: var(--nm-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ti-busan-day dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ti-booking-link {
+  margin-top: 16px;
+}
+
+.ti-jeju-places {
+  margin: 18px 0 0;
+}
+
+.ti-upcoming-detail + .nm-footer {
+  padding-bottom: calc(32px + env(safe-area-inset-bottom));
 }

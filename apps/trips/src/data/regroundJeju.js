@@ -5,7 +5,7 @@ export const regroundJeju = {
   region: 'JEJU',
   destination: '제주',
   recruitmentStatus: '2기 모집 예정',
-  cover: '/trips-assets/jeju-coast.jpg',
+  directoryPoster: '/trips-assets/slow-dopamine-undated.jpg',
   location: '제주 서귀포 · 덕수리',
   collaboration: '리그라운드 제주 × 게딱지',
   title: '제주 슬로우 도파민 트립',
