@@ -355,3 +355,14 @@
 .ti-trips-home .ti-mint-link > span {
   font-size: 21px;
 }
+
+.ti-busan-detail .nm-price-caption span {
+  padding: 7px 13px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.ti-busan-detail .nm-price-option .nm-option-price {
+  font-size: 24px;
+  font-weight: 800;
+}
