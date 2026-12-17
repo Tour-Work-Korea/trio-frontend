@@ -115,7 +115,7 @@ export default function BusanTrip({trip, share}) {
         <section className="nm-section nm-booking" id="booking">
           <SectionTitle
             title="참가비와 신청"
-            subtitle="숙박 없이 프로그램만 참여할 수 있어요."
+            subtitle="게딱지 회원에게만 드리는 할인 혜택이에요. 숙박 없이 프로그램만 참여할 수 있어요."
           />
           <p className="nm-price-caption">
             <span>할인가</span>
