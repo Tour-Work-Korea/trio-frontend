@@ -171,6 +171,10 @@ export default function BusanTrip({trip, share}) {
       <aside className="nm-booking-bar" aria-label="부산 트립 신청 안내">
         <div>
           <span>{trip.duration} · 1인 할인가</span>
+          <span>
+            숙박 포함 정가{' '}
+            <del>{formatPrice(trip.priceOptions[0].originalAmount)}</del>
+          </span>
           <strong>{formatPrice(startingPrice)}부터</strong>
         </div>
         {started ? (
