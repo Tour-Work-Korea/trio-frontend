@@ -25,10 +25,13 @@ function TripGallery() {
       className="ti-gallery"
       id="program-list"
       aria-labelledby="gallery-title">
-      <h2 id="gallery-title">여행 프로그램</h2>
+      <h1 id="gallery-title">낭만모드 트립</h1>
       <ul className="ti-trip-gallery">
         {featured.map(trip => (
-          <li id={trip.slug} key={trip.slug}>
+          <li
+            id={trip.slug}
+            key={trip.slug}
+            className={trip === ilowaBusan ? 'ti-featured-trip' : undefined}>
             <a href={`/trips/${trip.slug}/`}>
               <TripPoster trip={trip} />
               <div className="ti-gallery-copy">
@@ -172,18 +175,6 @@ export default function TripsIndex() {
         여행 프로그램으로 건너뛰기
       </a>
       <TripsHeader />
-      <section className="ti-gallery-intro" aria-labelledby="trips-title">
-        <img
-          className="ti-intro-poster"
-          src="/trips-assets/nangman-trips-poster.jpg"
-          width="925"
-          height="1240"
-          alt="붉은 글씨로 NANGMAN TRIPS와 BUSAN · JEJU가 인쇄된 종이봉투 포스터"
-          fetchPriority="high"
-        />
-        <h1 id="trips-title">우리, 같이 떠날까?</h1>
-        <p>게딱지와 동네 게스트하우스가 함께 만드는 여행.</p>
-      </section>
       <TripGallery />
       <SampleReviews />
     </main>
