@@ -21,27 +21,40 @@ function TripPoster({trip, eager = true, priority = false}) {
 
 function TripGallery() {
   return (
-    <ul
-      className="ti-trip-gallery"
+    <section
+      className="ti-gallery"
       id="program-list"
-      aria-label="낭만모드 트립">
-      {featured.map(trip => (
-        <li id={trip.slug} key={trip.slug}>
-          <a href={`/trips/${trip.slug}/`}>
-            <TripPoster trip={trip} />
-            <p className="ti-gallery-destination">
-              {trip.destination} <span aria-hidden="true">↗</span>
-            </p>
-            <h2>{trip.title}</h2>
-            {trip.recruitmentStatus ? (
-              <p className="ti-gallery-status">{trip.recruitmentStatus}</p>
-            ) : (
-              <p className="ti-gallery-date">{trip.dates}</p>
-            )}
-          </a>
-        </li>
-      ))}
-    </ul>
+      aria-labelledby="gallery-title">
+      <h2 id="gallery-title">여행 프로그램</h2>
+      <ul className="ti-trip-gallery">
+        {featured.map(trip => (
+          <li id={trip.slug} key={trip.slug}>
+            <a href={`/trips/${trip.slug}/`}>
+              <TripPoster trip={trip} />
+              <div className="ti-gallery-copy">
+                <p className="ti-gallery-destination">
+                  {trip.destination} · {trip.stay.name}
+                </p>
+                <h3>{trip.title}</h3>
+                <p className="ti-gallery-summary">{trip.subtitle}</p>
+                <div className="ti-gallery-meta">
+                  {trip.recruitmentStatus ? (
+                    <span className="ti-gallery-status">
+                      {trip.recruitmentStatus}
+                    </span>
+                  ) : (
+                    <span className="ti-gallery-date">{trip.dates}</span>
+                  )}
+                </div>
+                <span className="ti-gallery-action">
+                  상세 보기 <span aria-hidden="true">↗</span>
+                </span>
+              </div>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -111,7 +124,18 @@ export default function TripsIndex() {
         여행 프로그램으로 건너뛰기
       </a>
       <TripsHeader />
-      <h1 className="ti-visually-hidden">낭만모드 트립</h1>
+      <section className="ti-gallery-intro" aria-labelledby="trips-title">
+        <h1 id="trips-title">
+          함께 떠나는
+          <br />
+          낭만모드 트립
+        </h1>
+        <p>
+          게딱지와 동네 게스트하우스가
+          <br />
+          함께 준비한 여행이에요.
+        </p>
+      </section>
       <TripGallery />
     </main>
   );
