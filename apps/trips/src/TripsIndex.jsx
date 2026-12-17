@@ -173,15 +173,15 @@ export default function TripsIndex() {
       </a>
       <TripsHeader />
       <section className="ti-gallery-intro" aria-labelledby="trips-title">
-        <h1 id="trips-title">우리, 같이 떠날까?</h1>
         <img
-          className="ti-intro-illustration"
-          src="/trips-assets/nangman-travelers.png"
-          width="1080"
-          height="460"
-          alt=""
+          className="ti-intro-poster"
+          src="/trips-assets/nangman-trips-poster.jpg"
+          width="925"
+          height="1240"
+          alt="붉은 글씨로 NANGMAN TRIPS와 BUSAN · JEJU가 인쇄된 종이봉투 포스터"
           fetchPriority="high"
         />
+        <h1 id="trips-title">우리, 같이 떠날까?</h1>
         <p>게딱지와 동네 게스트하우스가 함께 만드는 여행.</p>
       </section>
       <TripGallery />

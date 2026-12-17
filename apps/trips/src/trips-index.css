@@ -362,22 +362,23 @@
 }
 
 .ti-gallery-intro {
-  padding: 22px 14px 24px;
+  padding: 12px 14px 22px;
   text-align: center;
 }
 
 html[data-trips] .ti-gallery-intro h1 {
-  margin: 0;
+  margin: 12px 0 3px;
   color: #211c18;
   font: 400 clamp(43px, 15vw, 60px) / 1 NmHand, cursive;
   letter-spacing: -0.035em;
   transform: rotate(-3deg);
 }
 
-.ti-intro-illustration {
+.ti-intro-poster {
   width: 100%;
   height: auto;
-  margin: 13px auto 8px;
+  border: 1px solid #45261a;
+  background: #bf8e6d;
 }
 
 html[data-trips] .ti-gallery-intro p {
