@@ -1,5 +1,6 @@
 import React from 'react';
 import TripsHeader from './TripsHeader.jsx';
+import {TripDirectory} from './TripsIndex.jsx';
 import TripProgramsGrid from './TripProgramsGrid.jsx';
 import {trips} from './model.js';
 import './trips-index.css';
@@ -13,9 +14,13 @@ export default function TripsPrograms({programs = trips}) {
       <TripsHeader programs />
       <div className="ti-list-heading">
         <h1>프로그램</h1>
-        <p>제주 슬로우 도파민 트립 · 클래스와 파티는 별도 선택</p>
       </div>
-      <TripProgramsGrid programs={programs} id="program-list" />
+      <TripDirectory title="여행 프로그램" />
+      <TripProgramsGrid
+        programs={programs}
+        id="optional-programs"
+        optionalOnly
+      />
     </main>
   );
 }

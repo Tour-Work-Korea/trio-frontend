@@ -33,6 +33,7 @@ export default defineConfig({
         trips: path.join(root, 'trips/index.html'),
         login: path.join(root, 'trips/login/index.html'),
         programs: path.join(root, 'trips/programs/index.html'),
+        busan: path.join(root, 'trips/busan/index.html'),
         reground: path.join(root, 'trips/reground-jeju/index.html'),
       },
     },

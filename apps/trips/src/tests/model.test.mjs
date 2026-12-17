@@ -27,6 +27,10 @@ test('travel routes do not capture the shared app, KODA or similarly named paths
   assert.equal(tripRoute('/trips/programs/extra').page, 'not-found');
   assert.equal(tripRoute('/trips/reground-jeju').trip.partyId, 3861);
   assert.equal(tripRoute('/trips/reground-jeju/').page, 'detail');
+  assert.equal(tripRoute('/trips/busan').trip.partyId, 5068);
+  assert.equal(tripRoute('/trips/busan/').page, 'busan');
+  assert.equal(tripRoute('/trips/busan/extra').page, 'not-found');
+  assert.equal(tripRoute('/trips/reground-jeju/').trip.recruitmentStatus, '2기 모집 예정');
   assert.equal(tripRoute('/trips/unknown/').page, 'not-found');
   assert.equal(tripRoute('/trips/reground-jeju/extra').page, 'not-found');
 });

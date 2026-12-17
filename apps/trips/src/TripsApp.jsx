@@ -1,13 +1,15 @@
 import React, {useEffect, useRef, useState} from 'react';
 import TripsHeader from './TripsHeader.jsx';
 import TripsIndex from './TripsIndex.jsx';
+import BusanTrip from './BusanTrip.jsx';
+import UpcomingTrip from './UpcomingTrip.jsx';
 import {useSales, SectionTitle, Schedule, Booking} from './TripSections.jsx';
 import TripsPrograms from './TripsPrograms.jsx';
 import TripsLogin from './TripsLogin.jsx';
 import {WorkationStory} from './WorkationStory.jsx';
 import AppDownload from './AppDownload.jsx';
 import {ApplyLink} from './ApplyLink.jsx';
-import {formatPrice, optionPrice, tripRoute} from './model.js';
+import {formatPrice, optionPrice} from './model.js';
 
 const Arrow = () => <span aria-hidden="true">↗</span>;
 function Header() {
@@ -396,20 +398,38 @@ function Index({programsOnly = false}) {
     </div>
   );
 }
-export default function TripsApp() {
-  const route = tripRoute(window.location.pathname);
+export default function TripsApp({route}) {
   useEffect(() => {
     // Hash targets are rendered by React after the browser's initial navigation.
     // Move to the requested day/class once those sections exist.
-    const targetId = window.location.hash.slice(1);
-    if (!targetId) return;
+    const hash = window.location.hash.slice(1);
+    if (!hash) return;
+    const targetId =
+      route?.page === 'index' && ['schedule', 'booking'].includes(hash)
+        ? 'program-list'
+        : hash;
     const frame = requestAnimationFrame(() => {
       document
         .getElementById(targetId)
         ?.scrollIntoView({behavior: 'instant', block: 'start'});
     });
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [route]);
+  const Feature =
+    route?.page === 'busan'
+      ? BusanTrip
+      : route?.trip?.recruitmentStatus
+      ? UpcomingTrip
+      : null;
+  if (Feature) {
+    return (
+      <>
+        <Header />
+        <Feature trip={route.trip} share={<ShareButton trip={route.trip} />} />
+        <Footer />
+      </>
+    );
+  }
   if (route?.page === 'detail') return <Detail trip={route.trip} />;
   if (route?.page === 'login') return <TripsLogin />;
   if (route?.page === 'index') return <Index />;

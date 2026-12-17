@@ -1,3 +1,4 @@
+import {ilowaBusan} from './data/ilowaBusan.js';
 import {regroundJeju} from './data/regroundJeju.js';
 
 export const trips = [regroundJeju];
@@ -7,6 +8,8 @@ export function tripRoute(pathname) {
   if (parts.length === 1) return {page: 'index'};
   if (parts.length === 2 && parts[1] === 'login') return {page: 'login'};
   if (parts.length === 2 && parts[1] === 'programs') return {page: 'programs'};
+  if (parts.length === 2 && parts[1] === ilowaBusan.slug)
+    return {page: 'busan', trip: ilowaBusan};
   const trip = parts.length === 2 && trips.find(item => item.slug === parts[1]);
   return trip ? {page: 'detail', trip} : {page: 'not-found'};
 }

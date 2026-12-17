@@ -50,8 +50,8 @@ export default function TripsHeader({detail = false, programs = false}) {
                 event.currentTarget.closest('details').open = false;
               }
             }}>
-            <a href="/trips/#schedule">
-              여행 일정 <span aria-hidden="true">↗</span>
+            <a href="/trips/#program-list">
+              여행 프로그램 <span aria-hidden="true">↗</span>
             </a>
             <AccountMenu open={menuOpen} />
           </nav>
@@ -63,8 +63,9 @@ export default function TripsHeader({detail = false, programs = false}) {
       </a>
       <a
         className="nm-header-programs"
-        href={programs ? '/trips/' : '#booking'}>
-        {programs ? '홈' : '신청 안내'} <span aria-hidden="true">↗</span>
+        href={detail ? '#booking' : programs ? '/trips/' : '#program-list'}>
+        {detail ? '참가 안내' : programs ? '홈' : '프로그램'}{' '}
+        <span aria-hidden="true">↗</span>
       </a>
     </header>
   );

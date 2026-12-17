@@ -22,6 +22,8 @@ test('CloudFront travel router never changes existing app paths', () => {
     ['/trips/login/', '/trips/index.html'],
     ['/trips/programs/', '/trips/programs/index.html'],
     ['/trips/reground-jeju', '/trips/reground-jeju/index.html'],
+    ['/trips/busan', '/trips/busan/index.html'],
+    ['/trips/busan/', '/trips/busan/index.html'],
     ['/trips/unknown/', '/trips/index.html'],
   ]) assert.equal(context.handler({request: {uri}}).uri, target);
 });
