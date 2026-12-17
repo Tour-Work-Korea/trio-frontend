@@ -2,9 +2,11 @@ import React from 'react';
 import TripHero from './TripHero.jsx';
 import {SectionTitle} from './TripSections.jsx';
 import {formatPrice} from './model.js';
+import {loginHref} from './authModel.js';
 
 export default function BusanTrip({trip, share}) {
-  const ended = Date.now() >= Date.parse(trip.endDate);
+  const started = Date.now() >= Date.parse(trip.startDate);
+  const applyHref = loginHref({id: trip.partyId, back: '/trips/#busan'});
   const startingPrice = Math.min(
     ...trip.priceOptions.map(option => option.amount),
   );
@@ -151,10 +153,6 @@ export default function BusanTrip({trip, share}) {
               </ul>
             </div>
           </div>
-          <a className="nm-button ti-booking-link" href={trip.contentUrl}>
-            {ended ? '게딱지에서 지난 프로그램 보기' : '게딱지에서 신청하기'}{' '}
-            <span aria-hidden="true">↗</span>
-          </a>
         </section>
 
         <section className="nm-section nm-stay">
@@ -171,9 +169,15 @@ export default function BusanTrip({trip, share}) {
           <span>{trip.duration} · 1인 기준</span>
           <strong>{formatPrice(startingPrice)}부터</strong>
         </div>
-        <a className="nm-button" href="#booking">
-          참가비 보기 <span aria-hidden="true">↗</span>
-        </a>
+        {started ? (
+          <button className="nm-button" type="button" disabled>
+            신청 마감
+          </button>
+        ) : (
+          <a className="nm-button" href={applyHref}>
+            신청하기 <span aria-hidden="true">↗</span>
+          </a>
+        )}
       </aside>
     </>
   );

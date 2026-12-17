@@ -1,6 +1,7 @@
 export const ilowaBusan = {
   slug: 'busan',
   partyId: 5068,
+  guesthouseId: 90,
   contentUrl: 'https://ddakji.kr/contents/5068',
   destination: '부산',
   title: '2027 일로와 새해맞이',
@@ -10,7 +11,7 @@ export const ilowaBusan = {
   hero: '/trips-assets/ilowa-new-year-poster.jpg',
   heroAlt: '2027 일로와 새해맞이 공식 포스터',
   dates: '2026.12.31–2027.01.01',
-  endDate: '2027-01-01T12:00:00+09:00',
+  startDate: '2026-12-31T18:00:00+09:00',
   duration: '1박 2일',
   priceOptions: [
     {id: 2477, name: '숙박 + 프로그램 (여성)', amount: 99000},

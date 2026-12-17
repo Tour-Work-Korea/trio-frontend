@@ -1,8 +1,11 @@
 import {safeReturn} from './authModel.js';
+import {ilowaBusan} from './data/ilowaBusan.js';
 export function bookingParams(detail, expectedId, now = Date.now()) {
+  const guesthouseId =
+    expectedId === ilowaBusan.partyId ? ilowaBusan.guesthouseId : 97;
   if (
     detail?.partyId !== expectedId ||
-    detail.guesthouseId !== 97 ||
+    detail.guesthouseId !== guesthouseId ||
     detail.scheduleType !== 'DATE_EVENT' ||
     detail.isVisible === false
   )
