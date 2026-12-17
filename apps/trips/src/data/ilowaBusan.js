@@ -14,9 +14,19 @@ export const ilowaBusan = {
   startDate: '2026-12-31T18:00:00+09:00',
   duration: '1박 2일',
   priceOptions: [
-    {id: 2477, name: '숙박 + 프로그램 (여성)', amount: 99000},
-    {id: 2478, name: '숙박 + 프로그램 (남성)', amount: 99000},
-    {id: 2479, name: '프로그램만 참여', amount: 50000},
+    {
+      id: 2477,
+      name: '숙박 + 프로그램 (여성)',
+      amount: 99000,
+      originalAmount: 130000,
+    },
+    {
+      id: 2478,
+      name: '숙박 + 프로그램 (남성)',
+      amount: 99000,
+      originalAmount: 130000,
+    },
+    {id: 2479, name: '프로그램만 참여', amount: 50000, originalAmount: 70000},
   ],
   stay: {
     name: '일로와 게스트하우스',

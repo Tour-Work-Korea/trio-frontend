@@ -118,7 +118,7 @@ export default function BusanTrip({trip, share}) {
             subtitle="숙박 없이 프로그램만 참여할 수 있어요."
           />
           <p className="nm-price-caption">
-            <span>참가 옵션</span>
+            <span>할인가</span>
             <small>1인 기준</small>
           </p>
           <div className="nm-price-grid">
@@ -128,6 +128,10 @@ export default function BusanTrip({trip, share}) {
                   <h3>{option.name}</h3>
                 </div>
                 <div className="nm-price-bottom">
+                  <span className="nm-price-discount">
+                    <small>정가</small>
+                    <del>{formatPrice(option.originalAmount)}</del>
+                  </span>
                   <strong className="nm-option-price">
                     {formatPrice(option.amount)}
                   </strong>
@@ -166,7 +170,7 @@ export default function BusanTrip({trip, share}) {
       </main>
       <aside className="nm-booking-bar" aria-label="부산 트립 신청 안내">
         <div>
-          <span>{trip.duration} · 1인 기준</span>
+          <span>{trip.duration} · 1인 할인가</span>
           <strong>{formatPrice(startingPrice)}부터</strong>
         </div>
         {started ? (
