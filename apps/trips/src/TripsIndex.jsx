@@ -19,107 +19,19 @@ function TripPoster({trip, eager = true, priority = false}) {
   );
 }
 
-function TripGallery() {
-  return (
-    <section
-      className="ti-gallery"
-      id="program-list"
-      aria-labelledby="gallery-title">
-      <h1 id="gallery-title">낭만모드 트립</h1>
-      <ul className="ti-trip-gallery">
-        {featured.map(trip => (
-          <li
-            id={trip.slug}
-            key={trip.slug}
-            className={trip === ilowaBusan ? 'ti-featured-trip' : undefined}>
-            <a href={`/trips/${trip.slug}/`}>
-              <TripPoster trip={trip} />
-              <div className="ti-gallery-copy">
-                <p className="ti-gallery-destination">
-                  {trip.destination} · {trip.stay.name}
-                </p>
-                <h3>{trip.title}</h3>
-                <p className="ti-gallery-summary">{trip.subtitle}</p>
-                <div className="ti-gallery-meta">
-                  {trip.recruitmentStatus ? (
-                    <span className="ti-gallery-status">
-                      {trip.recruitmentStatus}
-                    </span>
-                  ) : (
-                    <span className="ti-gallery-date">{trip.dates}</span>
-                  )}
-                </div>
-                <span className="ti-gallery-action">
-                  상세 보기 <span aria-hidden="true">↗</span>
-                </span>
-              </div>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-const sampleReviews = [
-  {
-    program: '제주 슬로우 도파민 트립',
-    quote:
-      '노트북을 챙겨 갔는데, 제일 오래 기억에 남은 건 일을 마치고 다 같이 걸었던 저녁이었어요.',
-  },
-  {
-    program: '부산 일로와 새해맞이',
-    quote:
-      '혼자 도착해서 처음엔 조금 어색했어요. 자정엔 같이 숫자를 세고, 다음 날엔 나란히 바다를 뛰고 있더라고요.',
-  },
-  {
-    program: '제주 슬로우 도파민 트립',
-    quote:
-      '각자 할 일을 하다가 밥 먹을 때 다시 모이는 게 편했어요. 혼자 쉬는 시간도 충분해서 좋았고요.',
-  },
-];
-
-function SampleReviews() {
-  return (
-    <section
-      className="ti-reviews"
-      id="traveler-reviews"
-      aria-labelledby="reviews-title">
-      <header className="ti-reviews-heading">
-        <h2 id="reviews-title">여행자들의 이야기</h2>
-        <span>예시 후기</span>
-      </header>
-      <ul
-        className="ti-reviews-list"
-        tabIndex={0}
-        aria-label="좌우로 넘겨 읽는 예시 후기">
-        {sampleReviews.map(review => (
-          <li key={review.quote}>
-            <figure className="ti-review">
-              <span className="ti-review-quote-mark" aria-hidden="true">
-                “
-              </span>
-              <blockquote>{review.quote}</blockquote>
-              <figcaption>{review.program}</figcaption>
-            </figure>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-export function TripDirectory() {
+export function TripDirectory({showDestinations = true} = {}) {
   return (
     <div id="program-list">
-      <nav className="ti-destinations" aria-label="지역별 트립">
-        {featured.map(trip => (
-          <a key={trip.slug} href={`#${trip.slug}`}>
-            {trip.destination}
-            <span>{trip.recruitmentStatus ?? trip.dates}</span>
-          </a>
-        ))}
-      </nav>
+      {showDestinations && (
+        <nav className="ti-destinations" aria-label="지역별 트립">
+          {featured.map(trip => (
+            <a key={trip.slug} href={`#${trip.slug}`}>
+              {trip.destination}
+              <span>{trip.recruitmentStatus ?? trip.dates}</span>
+            </a>
+          ))}
+        </nav>
+      )}
       {featured.map((trip, index) => {
         const href = `/trips/${trip.slug}/`;
         return (
@@ -170,13 +82,12 @@ export function TripDirectory() {
 
 export default function TripsIndex() {
   return (
-    <main id="trip-main" className="nm-program-index ti-editorial-home">
+    <main id="trip-main" className="nm-program-index">
       <a className="nm-skip" href="#program-list">
         여행 프로그램으로 건너뛰기
       </a>
       <TripsHeader />
-      <TripGallery />
-      <SampleReviews />
+      <TripDirectory showDestinations={false} />
     </main>
   );
 }
