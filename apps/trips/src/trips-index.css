@@ -362,139 +362,27 @@
 }
 
 .ti-gallery-intro {
-  padding: 14px 14px 22px;
+  padding: 22px 14px 24px;
   text-align: center;
 }
 
-.ti-collage {
-  position: relative;
-  height: clamp(185px, 58vw, 226px);
-  margin: 0 -14px;
-  background: repeating-linear-gradient(
-    to bottom,
-    transparent 0 21px,
-    #25211b13 21px 22px
-  );
-  background-size: 100% 82%;
-  background-repeat: no-repeat;
-  background-position: center 18px;
-}
-
-.ti-collage figure {
-  position: absolute;
-}
-
-.ti-collage-coast {
-  top: 21px;
-  right: 6%;
-  width: 69%;
-  transform: rotate(4deg);
-}
-
-.ti-collage-coast img,
-.ti-collage-stay img,
-.ti-collage-busan-photo {
-  width: 100%;
-  border: 5px solid #fff;
-  box-shadow: 0 1px 5px #241b1933;
-}
-
-.ti-collage-coast img {
-  height: auto;
-  aspect-ratio: 1.7;
-  object-fit: cover;
-}
-
-.ti-collage-busan {
-  top: 22px;
-  left: 8%;
-  z-index: 1;
-  width: 33%;
-  transform: rotate(-9deg);
-}
-
-.ti-collage-busan-photo {
-  position: relative;
-  overflow: hidden;
-  aspect-ratio: 4 / 5;
-  background: #fff;
-}
-
-html[data-trips] .ti-collage-busan-photo img {
-  position: absolute;
-  top: -9.8%;
-  left: -33.5%;
-  width: 238%;
-  height: auto;
-  max-width: none;
-}
-
-.ti-collage-stay {
-  top: 55%;
-  right: 9%;
-  z-index: 1;
-  width: 28%;
-  transform: rotate(-7deg);
-}
-
-.ti-collage-stay img {
-  height: auto;
-  aspect-ratio: 6 / 5;
-  object-fit: cover;
-  object-position: center 62%;
-}
-
-.ti-collage figcaption {
-  font: 400 24px/1 NmHand, cursive;
-  color: var(--ti-red);
-  white-space: nowrap;
-}
-
-.ti-collage-busan figcaption {
-  margin-top: 5px;
-  text-align: left;
-}
-
-.ti-collage-coast figcaption {
-  margin: 0 0 4px;
-  position: absolute;
-  right: 4px;
-  bottom: 100%;
-}
-
 html[data-trips] .ti-gallery-intro h1 {
-  position: relative;
-  z-index: 2;
-  margin: -24px 0 0;
-  transform: rotate(-5deg);
+  margin: 0;
   color: #211c18;
-  font: 400 clamp(50px, 16.5vw, 65px) / 0.95 NmHand, cursive;
-  letter-spacing: -0.025em;
-  text-shadow: 2px 2px var(--ti-paper), -2px -2px var(--ti-paper),
-    2px -2px var(--ti-paper), -2px 2px var(--ti-paper);
+  font: 400 clamp(43px, 15vw, 60px) / 1 NmHand, cursive;
+  letter-spacing: -0.035em;
+  transform: rotate(-3deg);
 }
 
-.ti-gallery-intro h1 span {
-  position: relative;
-  display: inline-block;
-  color: var(--ti-red);
-}
-
-.ti-gallery-intro h1 span::after {
-  position: absolute;
-  right: 3%;
-  bottom: 0;
-  left: 2%;
-  height: 5px;
-  transform: rotate(-4deg);
-  border-top: 1px solid currentColor;
-  border-radius: 50%;
-  content: '';
+.ti-intro-illustration {
+  width: 100%;
+  height: auto;
+  margin: 13px auto 8px;
 }
 
 html[data-trips] .ti-gallery-intro p {
   max-width: 310px;
-  margin: 10px auto 0;
+  margin: 0 auto;
   color: #524943;
   font-size: 13px;
   line-height: 1.6;
@@ -600,4 +488,88 @@ html[data-trips] .ti-gallery > h2 {
   color: var(--ti-red);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.ti-reviews {
+  padding: 0 0 24px;
+}
+
+.ti-reviews-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 10px;
+  margin: 0 14px;
+  padding: 13px 0 11px;
+  border-top: 1px solid #282520;
+}
+
+.ti-reviews-heading h2 {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.045em;
+}
+
+.ti-reviews-heading span {
+  color: #655950;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ti-reviews-list {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(82%, 292px);
+  gap: 10px;
+  margin: 0;
+  padding: 0 14px 8px;
+  overflow-x: auto;
+  scroll-padding-inline: 14px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  list-style: none;
+}
+
+.ti-reviews-list:focus-visible {
+  outline-offset: -3px;
+}
+
+.ti-reviews-list li {
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.ti-review {
+  display: grid;
+  grid-template-rows: 23px 1fr auto;
+  gap: 5px;
+  height: 100%;
+  padding: 13px;
+  border: 1px solid #ded6c9;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.ti-review-quote-mark {
+  color: var(--ti-red);
+  font: 400 46px/0.95 Georgia, serif;
+}
+
+.ti-review blockquote {
+  margin: 0;
+  color: var(--nm-ink);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.ti-review figcaption {
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid #ded6c9;
+  color: #655950;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
 }
