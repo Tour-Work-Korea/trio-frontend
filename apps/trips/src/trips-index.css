@@ -335,3 +335,70 @@
 .ti-upcoming-detail + .nm-footer {
   padding-bottom: calc(32px + env(safe-area-inset-bottom));
 }
+
+.ti-trip-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 8px 12px 28px;
+  list-style: none;
+}
+
+.ti-trip-gallery a {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  height: 100%;
+  border-radius: 12px;
+}
+
+.ti-trip-gallery img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border: 1px solid #252525;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.ti-gallery-destination {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  margin: 8px 0 1px;
+  color: var(--nm-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.ti-trip-gallery h2 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  line-height: 1.3;
+  letter-spacing: -0.4px;
+}
+
+.ti-trip-gallery a:hover h2 {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ti-gallery-date,
+.ti-gallery-status {
+  margin: auto 0 0;
+  padding: 2px 0;
+  color: var(--nm-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.ti-gallery-status {
+  padding-inline: 8px;
+  border-radius: 20px;
+  background: var(--ti-mint);
+  color: #214733;
+  font-weight: 700;
+}

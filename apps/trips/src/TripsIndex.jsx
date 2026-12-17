@@ -6,6 +6,45 @@ import './trips-index.css';
 
 const featured = [ilowaBusan, regroundJeju];
 
+function TripPoster({trip, eager = true, priority = false}) {
+  return (
+    <img
+      src={trip.directoryPoster ?? trip.hero}
+      width={trip.directoryPoster ? 787 : 1024}
+      height={trip.directoryPoster ? 1000 : 1280}
+      alt=""
+      loading={eager ? 'eager' : 'lazy'}
+      fetchPriority={priority ? 'high' : undefined}
+    />
+  );
+}
+
+function TripGallery() {
+  return (
+    <ul
+      className="ti-trip-gallery"
+      id="program-list"
+      aria-label="낭만모드 트립">
+      {featured.map(trip => (
+        <li id={trip.slug} key={trip.slug}>
+          <a href={`/trips/${trip.slug}/`}>
+            <TripPoster trip={trip} />
+            <p className="ti-gallery-destination">
+              {trip.destination} <span aria-hidden="true">↗</span>
+            </p>
+            <h2>{trip.title}</h2>
+            {trip.recruitmentStatus ? (
+              <p className="ti-gallery-status">{trip.recruitmentStatus}</p>
+            ) : (
+              <p className="ti-gallery-date">{trip.dates}</p>
+            )}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function TripDirectory() {
   return (
     <div id="program-list">
@@ -29,13 +68,10 @@ export function TripDirectory() {
               className="ti-cover-poster"
               href={href}
               aria-label={`${trip.title} 자세히 보기`}>
-              <img
-                src={trip.directoryPoster ?? trip.hero}
-                width={trip.directoryPoster ? 787 : 1024}
-                height={trip.directoryPoster ? 1000 : 1280}
-                alt=""
-                loading={index === 0 ? 'eager' : 'lazy'}
-                fetchPriority={index === 0 ? 'high' : undefined}
+              <TripPoster
+                trip={trip}
+                eager={index === 0}
+                priority={index === 0}
               />
             </a>
             <div className="ti-trip-summary">
@@ -76,7 +112,7 @@ export default function TripsIndex() {
       </a>
       <TripsHeader />
       <h1 className="ti-visually-hidden">낭만모드 트립</h1>
-      <TripDirectory />
+      <TripGallery />
     </main>
   );
 }
