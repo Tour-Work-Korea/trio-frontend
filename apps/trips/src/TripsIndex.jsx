@@ -119,22 +119,47 @@ export function TripDirectory() {
 
 export default function TripsIndex() {
   return (
-    <main id="trip-main" className="nm-program-index">
+    <main id="trip-main" className="nm-program-index ti-editorial-home">
       <a className="nm-skip" href="#program-list">
         여행 프로그램으로 건너뛰기
       </a>
       <TripsHeader />
       <section className="ti-gallery-intro" aria-labelledby="trips-title">
+        <div className="ti-collage" aria-hidden="true">
+          <figure className="ti-collage-coast">
+            <img
+              src="/trips-assets/jeju-coast.jpg"
+              alt=""
+              width="2000"
+              height="1125"
+              fetchPriority="high"
+            />
+            <figcaption>제주에서, 천천히</figcaption>
+          </figure>
+          <figure className="ti-collage-busan">
+            <div className="ti-collage-busan-photo">
+              <img
+                src="/trips-assets/ilowa-new-year-morning.jpg"
+                alt=""
+                width="1024"
+                height="1280"
+              />
+            </div>
+            <figcaption>부산의 첫 아침</figcaption>
+          </figure>
+          <figure className="ti-collage-stay">
+            <img
+              src="/trips-assets/workation-space.jpeg"
+              alt=""
+              width="733"
+              height="1280"
+            />
+          </figure>
+        </div>
         <h1 id="trips-title">
-          함께 떠나는
-          <br />
-          낭만모드 트립
+          우리, 같이 <span>떠날까?</span>
         </h1>
-        <p>
-          게딱지와 동네 게스트하우스가
-          <br />
-          함께 준비한 여행이에요.
-        </p>
+        <p>게딱지와 동네 게스트하우스가 함께 만드는 여행.</p>
       </section>
       <TripGallery />
     </main>
