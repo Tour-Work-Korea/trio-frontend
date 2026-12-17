@@ -14,9 +14,6 @@
   border-top: 1px solid #242424;
   color: #151515;
 }
-.nm-index-shell:not(.nm-programs-shell) .nm-footer {
-  padding-bottom: calc(120px + env(safe-area-inset-bottom));
-}
 .nm-index-booking-bar .nm-index-discount {
   color: #c92f32;
   font-size: 11px;

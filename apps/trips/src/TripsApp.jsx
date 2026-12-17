@@ -95,15 +95,17 @@ function ShareButton({trip}) {
           <path d="M12 16V3m0 0L7 8m5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
         </svg>
       </button>
-      <span role="status">{notice}</span>
-      {manual && (
-        <input
-          aria-label="공유할 여행 링크"
-          readOnly
-          value={url}
-          onFocus={event => event.target.select()}
-        />
-      )}
+      <div className="nm-share-feedback" data-visible={Boolean(notice)}>
+        <span role="status">{notice}</span>
+        {manual && (
+          <input
+            aria-label="공유할 여행 링크"
+            readOnly
+            value={url}
+            onFocus={event => event.target.select()}
+          />
+        )}
+      </div>
     </div>
   );
 }
