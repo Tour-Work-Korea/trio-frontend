@@ -67,6 +67,7 @@
 }
 .nm-program-index .ti-cover-copy > p {
   margin: 0 0 15px;
+  white-space: pre-line;
   font-size: 14px;
   font-weight: 500;
   letter-spacing: -0.2px;
@@ -191,25 +192,29 @@
   color: #626262;
   font-size: 12px;
 }
-.nm-program-index .nm-inclusions > div:first-child {
+:is(.nm-program-index, .ti-busan-detail) .nm-inclusions > div:first-child {
   padding: 18px;
   border: 1px solid #d3ded7;
   border-radius: 16px;
   background: #f6faf7;
 }
-.nm-program-index .nm-inclusions > div:first-child h3 {
+:is(.nm-program-index, .ti-busan-detail) .nm-inclusions > div:first-child h3 {
   margin: 0 0 8px;
   font-size: 15px;
   font-weight: 600;
 }
-.nm-program-index .nm-inclusions > div:first-child ul {
+:is(.nm-program-index, .ti-busan-detail) .nm-inclusions > div:first-child ul {
   margin: 0;
   padding-left: 17px;
   color: #555e58;
   font-size: 12px;
   line-height: 1.75;
 }
-.nm-program-index .nm-inclusions > div:first-child li + li {
+:is(.nm-program-index, .ti-busan-detail)
+  .nm-inclusions
+  > div:first-child
+  li
+  + li {
   margin-top: 5px;
 }
 
@@ -302,7 +307,8 @@
 }
 
 .ti-busan-day dt {
-  align-self: center;
+  align-self: start;
+  padding-top: 2px;
   color: var(--nm-muted);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
@@ -312,6 +318,10 @@
   margin: 0;
   font-size: 15px;
   font-weight: 600;
+}
+
+.ti-busan-day .ti-schedule-note {
+  font-weight: 400;
 }
 
 .ti-booking-link {
@@ -324,4 +334,28 @@
 
 .ti-upcoming-detail + .nm-footer {
   padding-bottom: calc(32px + env(safe-area-inset-bottom));
+}
+
+.ti-trips-home .ti-trip-summary h2 {
+  font-size: 23px;
+  font-weight: 750;
+  letter-spacing: -0.9px;
+}
+
+.ti-trips-home .ti-directory-facts dd {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.ti-trips-home .ti-cover-copy > p {
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.ti-trips-home .ti-mint-link {
+  font-size: 13px;
+}
+
+.ti-trips-home .ti-mint-link > span {
+  font-size: 21px;
 }

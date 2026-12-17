@@ -82,7 +82,7 @@ export function TripDirectory({showDestinations = true} = {}) {
 
 export default function TripsIndex() {
   return (
-    <main id="trip-main" className="nm-program-index">
+    <main id="trip-main" className="nm-program-index ti-trips-home">
       <a className="nm-skip" href="#program-list">
         여행 프로그램으로 건너뛰기
       </a>
