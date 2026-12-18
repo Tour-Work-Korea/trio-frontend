@@ -275,18 +275,6 @@
   height: 44px;
 }
 
-.ti-detail-nav {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.ti-poster-highlights img {
-  width: 100%;
-  height: auto;
-  margin-top: 14px;
-  border: 1px solid var(--nm-line);
-  border-radius: 4px;
-}
-
 .ti-busan-day + .ti-busan-day {
   margin-top: 24px;
 }
@@ -365,4 +353,56 @@
 .ti-busan-detail .nm-price-option .nm-option-price {
   font-size: 24px;
   font-weight: 800;
+}
+
+.ti-busan-review figure {
+  padding: 14px 16px;
+  border: 1px solid #d3ded7;
+  border-radius: 12px;
+  background: #f6faf7;
+}
+
+html[data-trips] .ti-busan-review-summary {
+  margin: 0 0 8px;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.ti-busan-review figcaption {
+  color: var(--nm-muted);
+  font-size: 12px;
+}
+
+html[data-trips] .ti-busan-additional-poster {
+  margin: 0 0 22px;
+  overflow: hidden;
+  border: 1px solid #252525;
+  border-radius: 4px;
+}
+
+.ti-busan-additional-poster img {
+  width: 100%;
+  height: auto;
+}
+
+.ti-poster-highlights img {
+  width: 100%;
+  height: auto;
+  margin-top: 14px;
+  border: 1px solid #252525;
+  border-radius: 4px;
+}
+
+html[data-trips] .ti-busan-closing-poster {
+  margin-top: 22px;
+  margin-bottom: 0;
+}
+
+.ti-busan-detail #faq .nm-more + .nm-more {
+  margin-top: 0;
+  border-block-start: 0;
+}
+
+.nm-highlights.ti-poster-highlights > li {
+  border-top: 0;
 }

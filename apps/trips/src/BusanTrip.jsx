@@ -4,6 +4,25 @@ import {SectionTitle} from './TripSections.jsx';
 import {formatPrice} from './model.js';
 import {loginHref} from './authModel.js';
 
+const questions = [
+  [
+    '혼자 신청해도 되나요?',
+    '네. 웰컴 드링크와 웰컴 카드로 인사하고, 새해에 해보고 싶은 일을 이야기하며 서로 알아가는 시간이 있어요.',
+  ],
+  [
+    '숙박 없이 프로그램만 참여할 수 있나요?',
+    '네. 신청 화면에서 ‘프로그램만 참여’ 옵션을 선택하면 돼요. 숙소에서 1박하려면 숙박 포함 옵션을 선택해주세요.',
+  ],
+  [
+    '모닝러닝 때 꼭 달려야 하나요?',
+    '바다 옆을 각자 편한 속도로 걷거나 뛰면 돼요. 돌아와서는 함께 떡국을 먹어요.',
+  ],
+  [
+    '언제, 어디에서 모이나요?',
+    '12월 31일 저녁 6시에 부산 해운대 일로와 게스트하우스에서 시작해요. 주소는 부산 해운대구 구남로29번길 32예요.',
+  ],
+];
+
 export default function BusanTrip({trip, share}) {
   const started = Date.now() >= Date.parse(trip.startDate);
   const applyHref = loginHref({id: trip.partyId, back: '/trips/#busan'});
@@ -59,19 +78,35 @@ export default function BusanTrip({trip, share}) {
           </figure>
         </section>
 
-        <nav
-          className="nm-section-nav ti-detail-nav"
-          aria-label="여행 상세 목차">
-          <a href="#highlights">프로그램</a>
+        <nav className="nm-section-nav" aria-label="여행 상세 목차">
+          <a href="#reviews">숙박 후기</a>
           <a href="#schedule">일정</a>
+          <a href="#faq">Q&A</a>
           <a href="#booking">신청 안내</a>
         </nav>
 
-        <section className="nm-section" id="highlights">
-          <SectionTitle
-            title="마지막 밤부터 첫 아침까지"
-            subtitle="혼자 와도 좋아요. 웰컴 드링크를 마시며 인사하고 올해의 이야기를 나눠요."
-          />
+        <section
+          className="nm-section ti-busan-photos"
+          id="program-photos"
+          aria-label="부산 트립 프로그램 사진">
+          <figure className="ti-busan-additional-poster">
+            <img
+              src={trip.additionalPoster}
+              alt={trip.additionalPosterAlt}
+              width="1080"
+              height="1350"
+              loading="lazy"
+            />
+          </figure>
+          <figure className="ti-busan-additional-poster">
+            <img
+              src="/trips-assets/ilowa-new-year-solo.jpg"
+              width="1024"
+              height="1280"
+              alt="혼자 참여해도 괜찮아요. 일로와 식탁에서 함께 이야기를 나눠요."
+              loading="lazy"
+            />
+          </figure>
           <ul className="nm-highlights ti-poster-highlights">
             {trip.highlights.map(item => (
               <li key={item.title}>
@@ -87,6 +122,36 @@ export default function BusanTrip({trip, share}) {
               </li>
             ))}
           </ul>
+          <figure className="ti-busan-additional-poster ti-busan-closing-poster">
+            <img
+              src="/trips-assets/ilowa-new-year-closing.jpg"
+              width="1024"
+              height="1280"
+              alt="12월 31일, 일로와에서 만나요. 러닝은 천천히 걸어도 괜찮아요."
+              loading="lazy"
+            />
+          </figure>
+        </section>
+
+        <section
+          className="nm-section ti-busan-review"
+          id="reviews"
+          aria-labelledby="busan-review-title">
+          <div className="nm-section-heading">
+            <h2 id="busan-review-title">일로와 게스트하우스 숙박 후기</h2>
+          </div>
+          <figure>
+            <p className="ti-busan-review-summary">
+              객실이 깨끗했고, 화장실 겸 샤워실이 여러 곳 있었어요. 칫솔도
+              제공됐어요.
+            </p>
+            <figcaption>네이버 지도 방문자 리뷰 요약</figcaption>
+          </figure>
+          <a
+            className="nm-text-link"
+            href="https://map.naver.com/p/entry/place/1364571486?placePath=%2Freview">
+            네이버에서 전체 후기 보기 <span aria-hidden="true">↗</span>
+          </a>
         </section>
 
         <section className="nm-section nm-schedule" id="schedule">
@@ -109,6 +174,18 @@ export default function BusanTrip({trip, share}) {
                 ))}
               </dl>
             </section>
+          ))}
+        </section>
+
+        <section className="nm-section" id="faq">
+          <SectionTitle title="자주 묻는 질문" />
+          {questions.map(([question, answer]) => (
+            <details className="nm-more" key={question}>
+              <summary>
+                {question} <span aria-hidden="true">＋</span>
+              </summary>
+              <p>{answer}</p>
+            </details>
           ))}
         </section>
 
