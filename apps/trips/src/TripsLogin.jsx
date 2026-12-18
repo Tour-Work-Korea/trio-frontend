@@ -122,7 +122,6 @@ export default function TripsLogin() {
         </a>
       </header>
       <section className="nm-login-content" aria-labelledby="login-title">
-        <p className="nm-login-label">리그라운드 제주 × 게딱지</p>
         <h1 id="login-title">함께 떠나볼까요?</h1>
         <p className="nm-login-intro">로그인하고 여행을 이어가세요.</p>
         {(status === 'checking' || status === 'booking') && (
