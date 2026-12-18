@@ -91,15 +91,6 @@ export default function BusanTrip({trip, share}) {
           aria-label="부산 트립 프로그램 사진">
           <figure className="ti-busan-additional-poster">
             <img
-              src={trip.additionalPoster}
-              alt={trip.additionalPosterAlt}
-              width="1080"
-              height="1350"
-              loading="lazy"
-            />
-          </figure>
-          <figure className="ti-busan-additional-poster">
-            <img
               src="/trips-assets/ilowa-new-year-solo.jpg"
               width="1024"
               height="1280"

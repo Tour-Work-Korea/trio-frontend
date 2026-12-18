@@ -8,10 +8,8 @@ export const ilowaBusan = {
   collaboration: '게딱지 × 일로와 게스트하우스',
   subtitle:
     '올해 마지막 저녁은 방어로,\n새해 첫 아침은 바다 옆 러닝과 떡국으로.',
-  hero: '/trips-assets/ilowa-new-year-poster.jpg',
-  heroAlt: '2027 일로와 새해맞이 공식 포스터',
-  additionalPoster: '/trips-assets/ilowa-haeundae-new-year-poster.jpg',
-  additionalPosterAlt:
+  hero: '/trips-assets/ilowa-haeundae-new-year-poster.jpg',
+  heroAlt:
     '12월 31일 해운대에서 새해맞이 할 사람을 찾습니다. 바닷가에서 함께 포즈를 취한 두 사람',
   dates: '2026.12.31–2027.01.01',
   startDate: '2026-12-31T18:00:00+09:00',
