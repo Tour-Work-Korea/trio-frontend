@@ -1,3 +1,4 @@
+import useLocaleStore from '@stores/localeStore';
 import ScreenSkeleton from './LoadingSkeleton';
 import {useTranslation} from 'react-i18next';
 import React, {useEffect, useRef, useState, useCallback} from 'react';
@@ -47,6 +48,7 @@ const mapApiToUI = it => {
 };
 
 const MeetSearch = () => {
+  const language = useLocaleStore(state => state.language);
   const {t} = useTranslation();
   const navigation = useNavigation();
   const region = useMeetRegionStore(state => state.region);
@@ -64,6 +66,7 @@ const MeetSearch = () => {
   const isFetchingRef = useRef(false);
   const hasUserScrolledRef = useRef(false);
   const requestKeyRef = useRef(null);
+  const requestIdRef = useRef(0);
 
   // 좋아요 토글
   const [favorites, setFavorites] = useState({});
@@ -91,7 +94,7 @@ const MeetSearch = () => {
   // 콘텐츠 데이터 로더
   const fetchPage = useCallback(
     async (nextPage, reset = false) => {
-      const requestKey = `${region}:${submittedKeyword}:${nextPage}:${
+      const requestKey = `${language}:${region}:${submittedKeyword}:${nextPage}:${
         reset ? 'reset' : 'append'
       }`;
 
@@ -102,6 +105,7 @@ const MeetSearch = () => {
         return;
       }
 
+      const requestId = ++requestIdRef.current;
       isFetchingRef.current = true;
       requestKeyRef.current = requestKey;
       setIsFetching(true);
@@ -118,7 +122,7 @@ const MeetSearch = () => {
         const {data} = await userMeetApi.searchParties(params);
         const content = Array.isArray(data?.content) ? data.content : [];
         const mapped = content.map(mapApiToUI);
-        if (requestKeyRef.current !== requestKey) {
+        if (requestIdRef.current !== requestId) {
           return;
         }
         prefetchImageUrls(
@@ -133,11 +137,11 @@ const MeetSearch = () => {
         );
       } catch (e) {
         console.log('searchParties error', e);
-        if (requestKeyRef.current === requestKey) {
+        if (requestIdRef.current === requestId) {
           setHasNext(false);
         }
       } finally {
-        if (requestKeyRef.current === requestKey) {
+        if (requestIdRef.current === requestId) {
           isFetchingRef.current = false;
           requestKeyRef.current = null;
           setIsFetching(false);
@@ -145,12 +149,14 @@ const MeetSearch = () => {
         }
       }
     },
-    [region, submittedKeyword],
+    [language, region, submittedKeyword],
   );
 
-  // 최초 진입, 검색어 적용, 지역 변경 시 첫 페이지부터 다시 조회한다.
+  // 언어, 검색어, 지역이 바뀌면 이전 페이지를 이어 붙이지 않는다.
   useEffect(() => {
     hasUserScrolledRef.current = false;
+    setItems([]);
+    setPage(0);
     setHasNext(true);
     fetchPage(0, true);
   }, [fetchPage]);

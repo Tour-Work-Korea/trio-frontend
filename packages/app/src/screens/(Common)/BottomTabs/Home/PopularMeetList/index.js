@@ -1,3 +1,4 @@
+import withDiscoveryLanguage from '../../withDiscoveryLanguage';
 import ScreenSkeleton from './LoadingSkeleton';
 import {useTranslation} from 'react-i18next';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
@@ -358,4 +359,4 @@ const PopularMeetList = () => {
   );
 };
 
-export default PopularMeetList;
+export default withDiscoveryLanguage(PopularMeetList);
