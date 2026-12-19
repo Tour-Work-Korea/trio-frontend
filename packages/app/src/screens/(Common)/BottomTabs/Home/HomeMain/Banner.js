@@ -20,7 +20,7 @@ const BANNER_HORIZONTAL_PADDING = 36;
 const BANNER_HEIGHT = 120;
 const AUTO_SLIDE_INTERVAL = 4000;
 
-const getBannerImageUrl = item => {
+export const getBannerImageUrl = item => {
   const url =
     item?.url
     ?? item?.adminImageUrl
@@ -33,7 +33,7 @@ const getBannerImageUrl = item => {
     : null;
 };
 
-function Banner({ banners = [] }) {
+function Banner({ banners = [], isPartyBanner = false }) {
   const navigation = useNavigation();
   const isFocused = useIsFocused();
   const [appState, setAppState] = useState(AppState.currentState);
@@ -142,7 +142,7 @@ function Banner({ banners = [] }) {
       return;
     }
 
-    if (Number(item?.id) === 22) {
+    if (!isPartyBanner && Number(item?.id) === 22) {
       navigation.navigate('TemporaryEventBanner', { banner: item });
       return;
     }
@@ -163,7 +163,7 @@ function Banner({ banners = [] }) {
     } catch {
       console.warn('링크 열기 실패');
     }
-  }, [navigation]);
+  }, [isPartyBanner, navigation]);
 
   useEffect(() => {
     const didBannerCountChange = previousBannerCountRef.current !== banners.length;

@@ -1,3 +1,4 @@
+import withDiscoveryLanguage from '../../withDiscoveryLanguage';
 import {useTranslation} from 'react-i18next';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {
@@ -16,7 +17,7 @@ import {useFocusEffect, useNavigation} from '@react-navigation/native';
 import {BannerAd, BannerAdSize, TestIds} from 'react-native-google-mobile-ads';
 
 import styles from './Home.styles';
-import Banner from './Banner';
+import Banner, {getBannerImageUrl} from './Banner';
 import Guesthouses from './Guesthouses';
 // 오늘의 게하 관련: 나중에 홈 탭 복구할 때 다시 사용
 // import TodayGuesthouses from './TodayGuesthouses';
@@ -103,13 +104,6 @@ const BUSINESS_INFO_KEYS = [
   'common.representativesLeeHaNeulJeongJaeWon',
 ];
 
-const getBannerImageUrl = item =>
-  item?.url ??
-  item?.adminImageUrl ??
-  item?.imageUrl ??
-  item?.bannerImageUrl ??
-  item?.thumbnailUrl;
-
 const extractNotificationItems = data =>
   Array.isArray(data?.content) ? data.content : Array.isArray(data) ? data : [];
 
@@ -163,7 +157,7 @@ const HomeMain = () => {
   const tryFetchBanners = useCallback(async () => {
     try {
       const {data} = await adminApi.getAdminBanners();
-      const list = data || [];
+      const list = Array.isArray(data) ? data.filter(getBannerImageUrl) : [];
       setBannerList(list);
       prefetchImageUrls(list.map(getBannerImageUrl), {limit: 3});
     } catch (e) {
@@ -721,11 +715,11 @@ const HomeMain = () => {
             <View style={styles.boxContainer}>
               <ScreenSkeleton layout={styles} section="banner" />
             </View>
-          ) : (
+          ) : bannerList.length > 0 ? (
             <View style={styles.boxContainer}>
               <Banner banners={bannerList} />
             </View>
-          )}
+          ) : null}
 
           {/* 임시 */}
           {isGHLoading ? (
@@ -846,7 +840,7 @@ const HomeMain = () => {
   );
 };
 
-export default HomeMain;
+export default withDiscoveryLanguage(HomeMain);
 
 // 홈 탭/오늘의 게하 관련: 나중에 탭 UI 복구할 때 다시 사용
 // const headerStyles = {

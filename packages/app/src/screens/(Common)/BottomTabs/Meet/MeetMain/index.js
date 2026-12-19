@@ -1,3 +1,5 @@
+import PartyBanners from './PartyBanners';
+import useLocaleStore from '@stores/localeStore';
 import ScreenSkeleton from './LoadingSkeleton';
 import {useTranslation} from 'react-i18next';
 import React, {useEffect, useMemo, useRef, useState, useCallback} from 'react';
@@ -131,6 +133,7 @@ const getPartyPrice = party => {
 };
 
 const MeetMain = () => {
+  const language = useLocaleStore(state => state.language);
   const {t} = useTranslation();
   const navigation = useNavigation();
   const inFlightKeyRef = useRef(null);
@@ -163,8 +166,8 @@ const MeetMain = () => {
   const [refreshing, setRefreshing] = useState(false);
 
   const requestKey = useMemo(
-    () => JSON.stringify({sortOption, scaleId, stayId, filters, region}),
-    [sortOption, scaleId, stayId, filters, region],
+    () => JSON.stringify({language, sortOption, scaleId, stayId, filters, region}),
+    [language, sortOption, scaleId, stayId, filters, region],
   );
 
   const fetchRecent = useCallback(
@@ -700,6 +703,7 @@ const MeetMain = () => {
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
             <View>
+              <PartyBanners key={language} />
               {/* 검색 필터 */}
               <View style={styles.filterHeader}>
                 <View style={styles.filterRow}>

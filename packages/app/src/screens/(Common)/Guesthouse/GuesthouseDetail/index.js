@@ -1,3 +1,4 @@
+import useLocaleStore from '@stores/localeStore';
 import {getSharedDetailUrl} from '@screens/_components/sharedDetailLink';
 import {API_BASE_URL} from '@env';
 import SharedDetailAppPrompt from '@screens/_components/SharedDetailAppPrompt';
@@ -113,8 +114,11 @@ const GuesthouseDetail = ({route}) => {
   const [reviewLoadMoreSignal, setReviewLoadMoreSignal] = useState(0);
   const {id, checkIn, checkOut, guestCount, isFromDeeplink, onLikeChange} =
     route.params;
+  const language = useLocaleStore(state => state.language);
+  const detailKey = `${language}:${id}`;
   const [detail, setDetail] = useState(null);
-  const [loadedGuesthouseId, setLoadedGuesthouseId] = useState(null);
+  const recordedGuesthouseId = useRef(null);
+  const [loadedDetailKey, setLoadedDetailKey] = useState(null);
   const [detailLoadFailed, setDetailLoadFailed] = useState(false);
   const [detailRetry, setDetailRetry] = useState(0);
   const {
@@ -245,6 +249,10 @@ const GuesthouseDetail = ({route}) => {
     navigation.navigate('MainTabs', {screen: '홈'});
   }, [navigation]);
 
+  const queryCheckIn = hasChanged ? localCheckIn : checkIn;
+  const queryCheckOut = hasChanged ? localCheckOut : checkOut;
+  const queryGuestCount = hasChanged ? localAdults + localChildren : guestCount;
+
   // 게하 상세 정보 불러오기
   useEffect(() => {
     let mounted = true;
@@ -253,9 +261,9 @@ const GuesthouseDetail = ({route}) => {
       try {
         const response = await userGuesthouseApi.getGuesthouseDetail({
           guesthouseId: id,
-          checkIn,
-          checkOut,
-          guestCount,
+          checkIn: queryCheckIn,
+          checkOut: queryCheckOut,
+          guestCount: queryGuestCount,
         });
         if (!mounted) {
           return;
@@ -268,11 +276,14 @@ const GuesthouseDetail = ({route}) => {
               ? data.isLiked
               : !!data.isFavorite,
         });
-        setLoadedGuesthouseId(String(id));
+        setLoadedDetailKey(detailKey);
         prefetchGuesthouseImages(data.guesthouseImages);
-        addRecentGuesthouse({...data, guesthouseId: id}).catch(error => {
-          console.warn('최근 본 게하 저장 실패', error);
-        });
+        if (recordedGuesthouseId.current !== id) {
+          recordedGuesthouseId.current = id;
+          addRecentGuesthouse({...data, guesthouseId: id}).catch(error => {
+            console.warn('최근 본 게하 저장 실패', error);
+          });
+        }
       } catch (e) {
         if (mounted) {
           setDetailLoadFailed(true);
@@ -284,31 +295,7 @@ const GuesthouseDetail = ({route}) => {
     return () => {
       mounted = false;
     };
-  }, [checkIn, checkOut, guestCount, id, detailRetry]);
-
-  const fetchDetailWith = async (ci, co, totalGuests) => {
-    try {
-      const res = await userGuesthouseApi.getGuesthouseDetail({
-        guesthouseId: id,
-        checkIn: dayjs(ci).format('YYYY-MM-DD'),
-        checkOut: dayjs(co).format('YYYY-MM-DD'),
-        guestCount: totalGuests,
-      });
-      const data = res.data;
-      setDetail(prev => ({
-        ...data,
-        isLiked:
-          typeof data.isLiked === 'boolean'
-            ? data.isLiked
-            : typeof prev?.isLiked === 'boolean'
-            ? prev.isLiked
-            : !!data.isFavorite,
-      }));
-      prefetchGuesthouseImages(data.guesthouseImages);
-    } catch (e) {
-      console.warn('게스트하우스 상세 재조회 실패', e);
-    }
-  };
+  }, [queryCheckIn, queryCheckOut, queryGuestCount, id, detailRetry, detailKey]);
 
   // 게하 좋아요, 좋아요 취소
   const handleToggleFavorite = async () => {
@@ -346,7 +333,7 @@ const GuesthouseDetail = ({route}) => {
   };
 
   // 로딩처리
-  const hasCurrentDetail = detail && loadedGuesthouseId === String(id);
+  const hasCurrentDetail = detail && loadedDetailKey === detailKey;
 
   if (!hasCurrentDetail && detailLoadFailed) {
     return (
@@ -1012,8 +999,6 @@ const GuesthouseDetail = ({route}) => {
             setLocalChildren(children);
             setHasChanged(true);
             setDateGuestModalVisible(false);
-
-            fetchDetailWith(newCheckIn, newCheckOut, adults + children);
           }}
           initCheckInDate={dayjs(localCheckIn).format('YYYY-MM-DD')}
           initCheckOutDate={dayjs(localCheckOut).format('YYYY-MM-DD')}

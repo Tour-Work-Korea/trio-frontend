@@ -1,3 +1,4 @@
+import withDiscoveryLanguage from '../../withDiscoveryLanguage';
 import ScreenSkeleton from './LoadingSkeleton';
 import {useTranslation} from 'react-i18next';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
@@ -431,4 +432,4 @@ const PopularGuesthouseList = () => {
   );
 };
 
-export default PopularGuesthouseList;
+export default withDiscoveryLanguage(PopularGuesthouseList);

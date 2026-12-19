@@ -1,3 +1,4 @@
+import useLocaleStore from '@stores/localeStore';
 import {getSharedDetailUrl} from '@screens/_components/sharedDetailLink';
 import {API_BASE_URL} from '@env';
 import ButtonWhite from '@components/ButtonWhite';
@@ -253,8 +254,10 @@ const MeetDetail = () => {
     navigation.navigate('MainTabs', {screen: '홈'});
   }, [navigation]);
 
+  const language = useLocaleStore(state => state.language);
+  const detailKey = `${language}:${partyId}`;
   const [detail, setDetail] = useState(null);
-  const [loadedPartyId, setLoadedPartyId] = useState(null);
+  const [loadedDetailKey, setLoadedDetailKey] = useState(null);
   const [detailLoadFailed, setDetailLoadFailed] = useState(false);
   const [liked, setLiked] = useState(false);
   const [detailRetry, setDetailRetry] = useState(0);
@@ -393,7 +396,7 @@ const MeetDetail = () => {
         }
 
         setDetail(data);
-        setLoadedPartyId(String(partyId));
+        setLoadedDetailKey(detailKey);
         setLiked(!!data?.isLiked);
       } catch (e) {
         if (mounted) {
@@ -409,7 +412,7 @@ const MeetDetail = () => {
     return () => {
       mounted = false;
     };
-  }, [partyId, detailRetry]);
+  }, [partyId, detailRetry, detailKey]);
 
   const {
     guesthouseAddress,
@@ -1308,7 +1311,7 @@ const MeetDetail = () => {
     );
   };
 
-  const hasCurrentDetail = detail && loadedPartyId === String(partyId);
+  const hasCurrentDetail = detail && loadedDetailKey === detailKey;
 
   if (!hasCurrentDetail && !detailLoadFailed) {
     return <DetailSkeleton />;
