@@ -312,14 +312,6 @@
   font-weight: 400;
 }
 
-.ti-jeju-places {
-  margin: 18px 0 0;
-}
-
-.ti-upcoming-detail + .nm-footer {
-  padding-bottom: calc(32px + env(safe-area-inset-bottom));
-}
-
 .ti-trips-home .ti-trip-summary h2 {
   font-size: 23px;
   font-weight: 750;

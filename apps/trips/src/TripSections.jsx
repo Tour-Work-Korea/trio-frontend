@@ -128,11 +128,13 @@ export function Schedule({trip, compact = false}) {
         tabIndex={0}>
         {activeSchedule?.scheduleImages ? (
           <div className="nm-schedule-images">
-            <img
-              src={scheduleImage.src}
-              alt={scheduleImage.alt}
-              loading="lazy"
-            />
+            <a href={scheduleImage.src} target="_blank" rel="noreferrer">
+              <img
+                src={scheduleImage.src}
+                alt={scheduleImage.alt}
+                loading="lazy"
+              />
+            </a>
           </div>
         ) : (
           <div className="nm-timeline">
@@ -186,37 +188,73 @@ export function Schedule({trip, compact = false}) {
           </div>
         )}
       </div>
+      {trip.scheduleNote && <p className="nm-note">※ {trip.scheduleNote}</p>}
     </section>
   );
 }
 
-export function Booking({trip, sales = {}}) {
+export function Booking({trip, priceOptions = trip.priceOptions, sales = {}}) {
   return (
     <section id="booking" className="nm-section nm-booking">
-      <SectionTitle title="참가비와 신청" subtitle="2박 3일 트립 참가비예요." />
+      <SectionTitle title="참가비와 신청" />
+      {trip.bookingPoster && (
+        <div className="nm-schedule-images nm-booking-poster">
+          <a href={trip.bookingPoster.src} target="_blank" rel="noreferrer">
+            <img
+              src={trip.bookingPoster.src}
+              alt={trip.bookingPoster.alt}
+              width="1080"
+              height="1350"
+              loading="lazy"
+            />
+          </a>
+        </div>
+      )}
       <p className="nm-price-caption">
-        <span>일정별 참가비</span>
+        <span>{priceOptions.length === 1 ? '참가비' : '일정별 참가비'}</span>
         <small>1인 기준</small>
       </p>
-      <div className="nm-price-grid">
-        {trip.priceOptions.map(option => {
+      <div className="nm-price-grid" id="trip-apply">
+        {priceOptions.map(option => {
           const price = option.amount;
+          const discounted =
+            option.originalAmount &&
+            Number.isFinite(price) &&
+            price < option.originalAmount;
+          const closed =
+            trip.registrationOpen === false ||
+            sales[option.partyId]?.isApplyOpen === false;
           return (
             <article className="nm-price-option" key={option.id}>
               <div className="nm-price-top">
                 <h3>{option.name}</h3>
                 <p className="nm-option-date">{option.dates}</p>
+                {discounted && (
+                  <span className="nm-price-discount">
+                    <small>얼리버드</small>
+                    <del>{formatPrice(option.originalAmount)}</del>
+                  </span>
+                )}
               </div>
               <div className="nm-price-bottom">
                 <strong className="nm-option-price">
                   {formatPrice(price)}
                 </strong>
-                <ApplyLink className="nm-option-apply" id={option.partyId}>
-                  {sales[option.partyId]?.isApplyOpen === false
-                    ? '모집 상태 확인'
-                    : '이 일정 신청'}{' '}
-                  <Arrow />
-                </ApplyLink>
+                {closed && trip.registrationOpen !== undefined ? (
+                  <span className="nm-option-date">모집 마감</span>
+                ) : (
+                  <ApplyLink
+                    className="nm-option-apply"
+                    id={option.partyId}
+                    returnHash={trip.bookingPoster ? '#trip-apply' : undefined}>
+                    {closed
+                      ? '모집 상태 확인'
+                      : priceOptions.length === 1
+                      ? '신청하기'
+                      : '이 일정 신청'}{' '}
+                    <Arrow />
+                  </ApplyLink>
+                )}
               </div>
             </article>
           );

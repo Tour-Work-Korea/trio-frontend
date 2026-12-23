@@ -2,6 +2,14 @@ import React from 'react';
 import './workation.css';
 
 export function WorkationStory({trip}) {
+  if (!trip.teamImage) {
+    return (
+      <section className="wk-people" aria-labelledby="workation-intro">
+        <h2 id="workation-intro">제주에서, 천천히</h2>
+        <p className="wk-people-copy">{trip.description}</p>
+      </section>
+    );
+  }
   return (
     <section className="wk-people" aria-labelledby="workation-hosts">
       <h2 id="workation-hosts">함께하는 사람들</h2>

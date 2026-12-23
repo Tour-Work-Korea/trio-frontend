@@ -68,6 +68,11 @@ test('return destinations cannot redirect externally or leak auth query fields',
     journeyFromSearch(new URL(loginHref(journey), 'https://ddakji.kr').search),
     journey,
   );
+  const secondSeason = {id: 5369, back: '/trips/reground-jeju/?day=3#trip-apply'};
+  assert.deepEqual(
+    journeyFromSearch(new URL(loginHref(secondSeason), 'https://ddakji.kr').search),
+    secondSeason,
+  );
 });
 test('storage must be available and stale state expires', () => {
   const s = memory();

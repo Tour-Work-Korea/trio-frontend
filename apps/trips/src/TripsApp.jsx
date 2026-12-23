@@ -2,7 +2,6 @@ import React, {useEffect, useRef, useState} from 'react';
 import TripsHeader from './TripsHeader.jsx';
 import TripsIndex from './TripsIndex.jsx';
 import BusanTrip from './BusanTrip.jsx';
-import UpcomingTrip from './UpcomingTrip.jsx';
 import {useSales, SectionTitle, Schedule, Booking} from './TripSections.jsx';
 import TripsPrograms from './TripsPrograms.jsx';
 import TripsLogin from './TripsLogin.jsx';
@@ -122,8 +121,8 @@ function Photo({
       alt={photo.alt}
       loading={priority ? 'eager' : 'lazy'}
       fetchPriority={priority ? 'high' : undefined}
-      width="1024"
-      height="1280"
+      width={photo.width ?? 1024}
+      height={photo.height ?? 1280}
     />
   );
   return expandable ? (
@@ -227,18 +226,34 @@ function ClassCard({item, sale, onOpen}) {
 function Detail({trip}) {
   const sales = useSales(trip);
   const [photo, setPhoto] = useState(null);
-  const allOptionsClosed = trip.priceOptions.every(
-    option => sales[option.partyId]?.isApplyOpen === false,
-  );
-  const startingPrice = trip.priceOptions[0].amount;
-  const ended = Date.now() > new Date(trip.endDate).getTime();
+  const priceOptions = trip.priceOptions.map(option => ({
+    ...option,
+    amount: option.originalAmount
+      ? optionPrice(sales[option.partyId], option.id, option.amount, true)
+      : option.amount,
+  }));
+  const allOptionsClosed =
+    trip.registrationOpen === false ||
+    priceOptions.every(option => sales[option.partyId]?.isApplyOpen === false);
+  const [startingOption] = priceOptions;
+  const startingPrice = startingOption.amount;
+  const directApply =
+    trip.registrationOpen === true &&
+    !allOptionsClosed &&
+    priceOptions.length === 1;
+  const showEarlyBird =
+    directApply &&
+    Number.isFinite(startingPrice) &&
+    startingPrice < startingOption.originalAmount;
+  const hasOptionalPrograms = trip.classes.length > 0;
+  const ended = trip.endDate && Date.now() > Date.parse(trip.endDate);
   useEffect(() => {
     document.title = `${trip.title} | 낭만모드 by 게딱지`;
   }, [trip]);
   return (
     <>
       <Header />
-      <main id="trip-main">
+      <main id="trip-main" className="nm-trip-detail">
         <section className="nm-hero" aria-labelledby="trip-title">
           <div
             className={`nm-hero-photo${
@@ -269,6 +284,7 @@ function Detail({trip}) {
                 <small>
                   {trip.year}년 · {trip.duration}
                 </small>
+                {trip.checkIn && <small>{trip.checkIn}</small>}
               </dd>
             </div>
             <div>
@@ -285,10 +301,10 @@ function Detail({trip}) {
             <div>
               <dt>참가비</dt>
               <dd>
-                {trip.priceOptions
+                {priceOptions
                   .map(option => formatPrice(option.amount))
                   .join('–')}
-                <small>{trip.duration} · 일정별 1인 참가비</small>
+                <small>{trip.duration} · 1인 참가비</small>
               </dd>
             </div>
           </dl>
@@ -296,45 +312,67 @@ function Detail({trip}) {
         <nav className="nm-section-nav" aria-label="여행 상세 목차">
           <a href="#story">소개</a>
           <a href="#schedule">일정</a>
-          <a href="#classes">선택 프로그램</a>
+          {hasOptionalPrograms ? (
+            <a href="#classes">선택 프로그램</a>
+          ) : (
+            <a href="#stay">숙소</a>
+          )}
           <a href="#booking">신청 안내</a>
         </nav>
         <div id="story">
           <WorkationStory trip={trip} />
         </div>
-        <Schedule trip={trip} />
-        <Booking trip={trip} sales={sales} />
-        <section id="classes" className="nm-section nm-classes">
-          <SectionTitle
-            title="원할 때만, 클래스와 파티"
-            subtitle="트립에 포함되지 않는 선택 프로그램이에요. 원하는 것만 별도 신청·결제해요."
-          />
-          <div className="nm-classes-grid">
-            {trip.classes.map(item => (
-              <ClassCard
-                key={item.partyId}
-                item={item}
-                sale={sales[item.partyId]}
-                onOpen={setPhoto}
-              />
+        {trip.reviews?.length > 0 && (
+          <section id="reviews" className="nm-section nm-trip-review">
+            <SectionTitle title="지난 트립 후기" />
+            {trip.reviews.map(review => (
+              <figure key={review.photo.src}>
+                <figcaption>
+                  <strong>{review.author}</strong>
+                </figcaption>
+                <blockquote>{review.text}</blockquote>
+                <Photo photo={review.photo} onOpen={setPhoto} />
+              </figure>
             ))}
-          </div>
-          <p className="nm-note">
-            트립 예약 시 함께 신청하면 각 클래스 1만 원 할인. 가죽 북어 클래스는
-            현장 추가 신청 시 할인이 적용되지 않아요.
-          </p>
-          <article className="wk-optional-party-detail">
-            <small>선택 파티 · 별도 신청·비용</small>
-            <h3>{trip.optionalParty.title}</h3>
-            <p>
-              {trip.optionalParty.date} · 호스트 {trip.optionalParty.hosts}
+          </section>
+        )}
+        <Schedule trip={trip} />
+        <Booking trip={trip} priceOptions={priceOptions} sales={sales} />
+        {hasOptionalPrograms && (
+          <section id="classes" className="nm-section nm-classes">
+            <SectionTitle
+              title="원할 때만, 클래스와 파티"
+              subtitle="트립에 포함되지 않는 선택 프로그램이에요. 원하는 것만 별도 신청·결제해요."
+            />
+            <div className="nm-classes-grid">
+              {trip.classes.map(item => (
+                <ClassCard
+                  key={item.partyId}
+                  item={item}
+                  sale={sales[item.partyId]}
+                  onOpen={setPhoto}
+                />
+              ))}
+            </div>
+            <p className="nm-note">
+              트립 예약 시 함께 신청하면 각 클래스 1만 원 할인. 가죽 북어
+              클래스는 현장 추가 신청 시 할인이 적용되지 않아요.
             </p>
-            <p>일정 중 더 함께하고 싶은 분은 별도로 신청해 참여할 수 있어요.</p>
-            <a className="nm-text-link" href={trip.optionalParty.url}>
-              연말파티 자세히 보기 <Arrow />
-            </a>
-          </article>
-        </section>
+            <article className="wk-optional-party-detail">
+              <small>선택 파티 · 별도 신청·비용</small>
+              <h3>{trip.optionalParty.title}</h3>
+              <p>
+                {trip.optionalParty.date} · 호스트 {trip.optionalParty.hosts}
+              </p>
+              <p>
+                일정 중 더 함께하고 싶은 분은 별도로 신청해 참여할 수 있어요.
+              </p>
+              <a className="nm-text-link" href={trip.optionalParty.url}>
+                연말파티 자세히 보기 <Arrow />
+              </a>
+            </article>
+          </section>
+        )}
         <section id="stay" className="nm-section nm-stay">
           <SectionTitle title="어디에서 머무나요?" />
           <p className="nm-stay-name">{trip.stay.name}</p>
@@ -343,7 +381,9 @@ function Detail({trip}) {
             남녀 분리 공용객실 · 워크스페이스 · 무료 Wi-Fi
           </p>
           <address>{trip.stay.address}</address>
-          <details className="nm-more">
+          <details
+            className="nm-more"
+            open={trip.bookingPoster ? true : undefined}>
             <summary>
               숙소 사진과 위치 보기 <span aria-hidden="true">＋</span>
             </summary>
@@ -370,17 +410,46 @@ function Detail({trip}) {
       <Footer />
       <aside className="nm-booking-bar" aria-label="트립 신청">
         <div>
-          <span>{trip.duration} · 최저 참가비</span>
-          <strong>{formatPrice(startingPrice)}부터</strong>
+          {showEarlyBird ? (
+            <span className="nm-booking-bar-early-bird">얼리버드 할인</span>
+          ) : (
+            <span>
+              {trip.duration} ·{' '}
+              {priceOptions.length === 1 ? '1인 참가비' : '최저 참가비'}
+            </span>
+          )}
+          <div className="nm-booking-bar-prices">
+            <strong>
+              {formatPrice(startingPrice)}
+              {priceOptions.length > 1 && '부터'}
+            </strong>
+            {showEarlyBird && (
+              <del
+                aria-label={`정가 ${formatPrice(
+                  startingOption.originalAmount,
+                )}`}>
+                {formatPrice(startingOption.originalAmount)}
+              </del>
+            )}
+          </div>
         </div>
-        <a className="nm-button" href={ended ? trip.contentUrl : '#booking'}>
-          {ended
-            ? '지난 여행 보기'
-            : allOptionsClosed
-            ? '모집 상태 확인'
-            : '참가비 보기'}{' '}
-          <Arrow />
-        </a>
+        {directApply ? (
+          <ApplyLink
+            className="nm-button"
+            id={startingOption.partyId}
+            returnHash="#trip-apply">
+            신청하기 <Arrow />
+          </ApplyLink>
+        ) : (
+          <a className="nm-button" href={ended ? trip.contentUrl : '#booking'}>
+            {ended
+              ? '지난 여행 보기'
+              : allOptionsClosed
+              ? '모집 상태 확인'
+              : '참가비 보기'}{' '}
+            <Arrow />
+          </a>
+        )}
       </aside>
       <PhotoDialog photo={photo} onClose={() => setPhoto(null)} />
     </>
@@ -417,17 +486,14 @@ export default function TripsApp({route}) {
     });
     return () => cancelAnimationFrame(frame);
   }, [route]);
-  const Feature =
-    route?.page === 'busan'
-      ? BusanTrip
-      : route?.trip?.recruitmentStatus
-      ? UpcomingTrip
-      : null;
-  if (Feature) {
+  if (route?.page === 'busan') {
     return (
       <>
         <Header />
-        <Feature trip={route.trip} share={<ShareButton trip={route.trip} />} />
+        <BusanTrip
+          trip={route.trip}
+          share={<ShareButton trip={route.trip} />}
+        />
         <Footer />
       </>
     );

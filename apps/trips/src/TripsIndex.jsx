@@ -1,17 +1,17 @@
 import React from 'react';
 import TripsHeader from './TripsHeader.jsx';
 import {ilowaBusan} from './data/ilowaBusan.js';
-import {regroundJeju} from './data/regroundJeju.js';
+import {regroundJejuSecondSeason} from './data/regroundJejuSecondSeason.js';
 import './trips-index.css';
 
-const featured = [ilowaBusan, regroundJeju];
+const featured = [ilowaBusan, regroundJejuSecondSeason];
 
 function TripPoster({trip, eager = true, priority = false}) {
   return (
     <img
       src={trip.directoryPoster ?? trip.hero}
-      width={trip.directoryPoster ? 787 : 1024}
-      height={trip.directoryPoster ? 1000 : 1280}
+      width={trip.posterSize?.width ?? (trip.directoryPoster ? 787 : 1024)}
+      height={trip.posterSize?.height ?? (trip.directoryPoster ? 1000 : 1280)}
       alt=""
       loading={eager ? 'eager' : 'lazy'}
       fetchPriority={priority ? 'high' : undefined}
@@ -60,6 +60,12 @@ export function TripDirectory({showDestinations = true} = {}) {
                       `${trip.dates} · ${trip.duration}`}
                   </dd>
                 </div>
+                {trip.recruitmentStatus && (
+                  <div>
+                    <dt>일정</dt>
+                    <dd>{trip.dates}</dd>
+                  </div>
+                )}
                 <div>
                   <dt>장소</dt>
                   <dd>{trip.stay.name}</dd>

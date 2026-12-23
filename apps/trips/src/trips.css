@@ -723,6 +723,9 @@ html[data-trips] #root {
 .nm-booking .nm-section-heading {
   margin-bottom: 15px;
 }
+.nm-booking-poster {
+  margin-bottom: 20px;
+}
 .nm-price-caption {
   display: flex;
   align-items: center;
@@ -909,6 +912,9 @@ html[data-trips] #root {
 .nm-stay .nm-more {
   margin-top: 22px;
 }
+.nm-trip-detail .nm-stay > .nm-more {
+  border-block-end: 0;
+}
 .nm-stay-pictures {
   display: grid;
   gap: 12px;
@@ -1013,6 +1019,21 @@ html[data-trips] #root {
   line-height: 1.4;
   letter-spacing: -0.8px;
 }
+.nm-booking-bar > div > .nm-booking-bar-early-bird {
+  color: #b52126;
+  font-weight: 600;
+}
+.nm-booking-bar-prices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+}
+.nm-booking-bar-prices > del {
+  color: var(--nm-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
 .nm-booking-bar .nm-button {
   min-height: 52px;
   padding-inline: 16px;
@@ -1096,6 +1117,65 @@ html[data-trips] #root {
 }
 .nm-schedule .nm-section-description {
   font-size: 13px;
+}
+.nm-trip-detail :is(.nm-schedule, .nm-booking, .nm-trip-review)
+  .nm-section-heading h2 {
+  font-size: 19px;
+  line-height: 1.4;
+  letter-spacing: -0.4px;
+}
+.nm-trip-detail .nm-schedule .nm-section-heading {
+  margin-bottom: 16px;
+}
+.nm-trip-detail .nm-schedule .nm-section-description {
+  margin-top: 5px !important;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.nm-trip-review {
+  padding-block: 24px;
+}
+.nm-trip-review .nm-section-heading {
+  margin-bottom: 14px;
+}
+.nm-trip-review figure {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px;
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  gap: 3px 14px;
+  margin: 0;
+}
+.nm-trip-review figure + figure {
+  margin-top: 16px;
+}
+.nm-trip-review figcaption {
+  grid-column: 1;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.nm-trip-review blockquote {
+  grid-column: 1;
+  margin: 0;
+  color: var(--nm-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.nm-trip-review .nm-photo {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  aspect-ratio: 1;
+  border-radius: 8px;
+}
+.nm-trip-review .nm-photo img {
+  display: block;
+}
+.nm-trip-review .nm-photo > span {
+  bottom: 4px;
+  right: 4px;
+  width: 18px;
+  height: 18px;
+  font-size: 12px;
 }
 
 @media (max-width: 359px) {
