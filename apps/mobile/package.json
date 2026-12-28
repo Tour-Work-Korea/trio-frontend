@@ -5,7 +5,7 @@
   "scripts": {
     "android": "react-native run-android",
     "ios": "node scripts/runIosSimulator.js",
-    "start": "CI=true PATH=/opt/homebrew/bin:/usr/local/bin:$PATH react-native start --config metro.config.js",
+    "start": "CI= PATH=/opt/homebrew/bin:/usr/local/bin:$PATH react-native start --config metro.config.js",
     "test": "jest",
     "gen:screens": "node scripts/generateScreens.js"
   },

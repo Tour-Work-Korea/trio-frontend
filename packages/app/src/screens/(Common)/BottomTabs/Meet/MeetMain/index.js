@@ -31,7 +31,6 @@ import FilterIcon from '@assets/images/filter_gray.svg';
 import ActiveFilterIcon from '@assets/images/scarlet_filter.svg';
 import {formatCurrency} from '@utils/localeFormat';
 import ChevronRightBlue from '@assets/images/chevron_right_blue.svg';
-import ChevronRightBlack from '@assets/images/chevron_right_black.svg';
 import HeartEmpty from '@assets/images/heart_empty.svg';
 import HeartFilled from '@assets/images/heart_filled.svg';
 import PeopleIcon from '@assets/images/people_gray.svg';
@@ -375,11 +374,52 @@ const MeetMain = () => {
     }
   };
 
+  const openParty = item =>
+    navigation.navigate('MeetDetail', {partyId: item.partyId});
+
+  const openGuesthouse = guesthouseId =>
+    navigation.navigate('GuesthouseDetail', {
+      id: guesthouseId,
+      checkIn: dayjs().format('YYYY-MM-DD'),
+      checkOut: dayjs().add(1, 'day').format('YYYY-MM-DD'),
+      guestCount: 1,
+    });
+
+  const renderGuesthouseButton = (guesthouseId, style, compact = false) =>
+    !!guesthouseId && (
+      <TouchableOpacity
+        accessibilityRole="button"
+        style={[styles.partyDetailsButton, style]}
+        onPress={event => {
+          event.stopPropagation();
+          openGuesthouse(guesthouseId);
+        }}>
+        <Text
+          style={[
+            compact ? FONTS.fs_12_medium : FONTS.fs_14_semibold,
+            styles.moveGuesthouseText,
+          ]}>
+          {t('common.goSeeGuesthouse')}
+        </Text>
+        <ChevronRightBlue width={compact ? 12 : 14} height={compact ? 12 : 14} />
+      </TouchableOpacity>
+    );
+
+  const pressFavorite = (event, item) => {
+    event.stopPropagation();
+    handleToggleFavorite(item);
+  };
+
   // 파티 카드
-  const renderPartyItem = item => {
+  const renderPartyItem = (item, guesthouseId) => {
     const isFav = !!item.isLiked;
     return (
-      <View key={String(item.partyId)} style={styles.partyCard}>
+      <TouchableOpacity
+        key={String(item.partyId)}
+        accessibilityRole="button"
+        accessibilityLabel={item.partyTitle}
+        style={styles.partyCard}
+        onPress={() => openParty(item)}>
         <AppImage uri={item.partyImageUrl} style={styles.partyThumb} />
         <View style={styles.partyInfo}>
           <View style={styles.partyTopInfo}>
@@ -393,7 +433,7 @@ const MeetMain = () => {
                 activeOpacity={1}
                 style={styles.partyFavoriteButton}
                 hitSlop={8}
-                onPress={() => handleToggleFavorite(item)}>
+                onPress={event => pressFavorite(event, item)}>
                 {isFav ? (
                   <HeartFilled width={22} height={22} />
                 ) : (
@@ -419,19 +459,9 @@ const MeetMain = () => {
               </Text>
             </View>
           </View>
-          <TouchableOpacity
-            accessibilityRole="button"
-            style={styles.partyDetailsButton}
-            onPress={() =>
-              navigation.navigate('MeetDetail', {partyId: item.partyId})
-            }>
-            <Text style={[FONTS.fs_14_semibold, styles.partyTitleColor]}>
-              {t('meet.viewActivityDetails')}
-            </Text>
-            <ChevronRightBlack width={14} height={14} />
-          </TouchableOpacity>
+          {renderGuesthouseButton(guesthouseId)}
         </View>
-      </View>
+      </TouchableOpacity>
     );
   };
 
@@ -446,17 +476,6 @@ const MeetMain = () => {
         (start.isValid() ? formatWhenTime(getPartyStartDateTime(item)) : '')
       : `${start.format('YY.MM.DD (ddd)')} · ${startTime}`;
     const price = getPartyPrice(item);
-    const handleMoveGuesthouse = () => {
-      if (!guesthouseId) {
-        return;
-      }
-      navigation.navigate('GuesthouseDetail', {
-        id: guesthouseId,
-        checkIn: dayjs().format('YYYY-MM-DD'),
-        checkOut: dayjs().add(1, 'day').format('YYYY-MM-DD'),
-        guestCount: 1,
-      });
-    };
 
     return (
       <View key={String(item.partyId)} style={styles.eventGroup}>
@@ -467,20 +486,26 @@ const MeetMain = () => {
                 numberOfLines={2}>
                 {item.guesthouseName || t('common.guestHouse')}
               </Text>
-              <TouchableOpacity
-                style={styles.moveGuesthouseButton}
-                activeOpacity={1}
-                onPress={handleMoveGuesthouse}>
-                <Text style={[FONTS.fs_12_medium, styles.moveGuesthouseText]}>
-                  {t('common.goSeeGuesthouse')}
-                </Text>
-                <ChevronRightBlue width={12} height={12} />
-              </TouchableOpacity>
             </View>
           )}
-        <View style={[styles.partyCard, styles.eventCard]}>
-          <AppImage uri={item.partyImageUrl} style={styles.eventThumb} />
-          <View style={[styles.partyInfo, styles.eventPartyInfo]}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={item.partyTitle}
+          onPress={() => openParty(item)}
+          style={[styles.partyCard, styles.eventCard, !daily && styles.dateEventCard]}>
+          {daily ? (
+            <AppImage uri={item.partyImageUrl} style={styles.eventThumb} />
+          ) : (
+            <View style={styles.dateEventPhoto}>
+              <AppImage uri={item.partyImageUrl} style={styles.dateEventImage} />
+            </View>
+          )}
+          <View
+            style={[
+              styles.partyInfo,
+              styles.eventPartyInfo,
+              !daily && styles.dateEventInfo,
+            ]}>
             <View style={styles.partyTopInfo}>
               <View style={daily ? styles.partyTitleRow : undefined}>
                 <Text
@@ -492,7 +517,7 @@ const MeetMain = () => {
                   <TouchableOpacity
                     style={styles.partyFavoriteButton}
                     hitSlop={8}
-                    onPress={() => handleToggleFavorite(item)}>
+                    onPress={event => pressFavorite(event, item)}>
                     {item.isLiked ? (
                       <HeartFilled width={22} height={22} />
                     ) : (
@@ -505,7 +530,8 @@ const MeetMain = () => {
                 {scheduleText}
                 {endTime ? ` ~ ${endTime}` : ''}
               </Text>
-              <View style={styles.eventMetaGroup}>
+              <View
+                style={[styles.eventMetaGroup, !daily && styles.dateEventMetaGroup]}>
                 {!!item.regionType && (
                   <View style={styles.eventMetaRow}>
                     <MapPinIcon width={16} height={16} />
@@ -533,20 +559,10 @@ const MeetMain = () => {
                   : t('common.valueWon', {value1: price.toLocaleString('ko-KR')})}
                 {!daily && price > 0 ? ' ~' : null}
               </Text>
-              <TouchableOpacity
-                accessibilityRole="button"
-                style={[styles.partyDetailsButton, styles.eventDetailsButton]}
-                onPress={() =>
-                  navigation.navigate('MeetDetail', {partyId: item.partyId})
-                }>
-                <Text style={[FONTS.fs_14_semibold, styles.partyTitleColor]}>
-                  {t('meet.viewActivityDetails')}
-                </Text>
-                <ChevronRightBlack width={14} height={14} />
-              </TouchableOpacity>
+              {renderGuesthouseButton(guesthouseId, styles.eventDetailsButton, !daily)}
             </View>
           </View>
-        </View>
+        </TouchableOpacity>
       </View>
     );
   };
@@ -608,7 +624,9 @@ const MeetMain = () => {
           nestedScrollEnabled
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.partyList}>
-          {item.parties.map(renderPartyItem)}
+          {item.parties.map(party =>
+            renderPartyItem(party, getPartyGuesthouseId(party) ?? item.guesthouseId),
+          )}
         </ScrollView>
       </View>
     );

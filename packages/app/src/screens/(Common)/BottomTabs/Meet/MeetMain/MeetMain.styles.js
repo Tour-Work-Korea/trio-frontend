@@ -75,6 +75,28 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: COLORS.grayscale_200,
   },
+  dateEventCard: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+  },
+  dateEventPhoto: {
+    width: '47%',
+    maxWidth: 208,
+    aspectRatio: 2 / 3,
+    alignSelf: 'flex-start',
+    borderRadius: 10,
+    overflow: 'hidden',
+    backgroundColor: COLORS.grayscale_200,
+  },
+  dateEventImage: StyleSheet.absoluteFillObject,
+  dateEventInfo: {
+    flex: 1,
+    justifyContent: 'space-between',
+    gap: 4,
+  },
+  dateEventMetaGroup: {
+    flexDirection: 'column',
+  },
   sectionTitle: {
     color: COLORS.grayscale_900,
     marginBottom: 4,
