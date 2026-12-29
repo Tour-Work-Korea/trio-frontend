@@ -26,7 +26,7 @@ export async function acceptPartyChatInvitationLink(partyId, token) {
   const request = () => {
     const accessToken = useUserStore.getState().accessToken;
     const bearer = accessToken && !(Platform.OS === 'web' && isWebSessionToken(accessToken));
-    return axios.post(`/user/parties/${partyId}/chat/invitation-links/accept`, {token}, {
+    return axios.post(`/user/parties/${partyId}/chat/invitation-link/accept`, {token}, {
       baseURL: API_BASE_URL,
       withCredentials: true,
       timeout: 12000,
