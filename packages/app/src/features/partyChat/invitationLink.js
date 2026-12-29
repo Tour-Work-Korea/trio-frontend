@@ -1,6 +1,6 @@
 import {Platform} from 'react-native';
 
-const pathPrefix = '/contents/chat/invite/';
+const pathPrefix = '/party/chat/invite/';
 const pendingKey = 'trio.partyChat.pendingInvitation';
 let pendingInvitation;
 
@@ -11,8 +11,11 @@ export function partyChatInvitationPath({partyId, token}) {
   return `${pathPrefix}${encodeURIComponent(partyId)}${isPartyChatInvitationToken(token) ? `#token=${token}` : ''}`;
 }
 
+export const isPartyChatInvitationUrl = value =>
+  /^(?:https?:\/\/[^/]+\/|ddakji:\/\/|\/)(?:party|contents)\/chat\/invite(?:\/|[?#]|$)/i.test(value);
+
 export function parsePartyChatInvitationLink(value) {
-  const match = /^(?:(https:\/\/(?:ddakji\.kr|app-dev\.ddakji\.kr))?\/|ddakji:\/\/)contents\/chat\/invite\/([1-9]\d*)\/?(?:#token=([A-Za-z0-9_-]{43}))?$/i.exec(value);
+  const match = /^(?:(https:\/\/(?:ddakji\.kr|app-dev\.ddakji\.kr))?\/|ddakji:\/\/)(?:party|contents)\/chat\/invite\/([1-9]\d*)\/?(?:#token=([A-Za-z0-9_-]{43}))?$/i.exec(value);
   return match ? {partyId: match[2], token: match[3]} : null;
 }
 
