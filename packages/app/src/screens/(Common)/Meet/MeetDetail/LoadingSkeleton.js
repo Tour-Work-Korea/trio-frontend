@@ -17,7 +17,8 @@ export default function DetailSkeleton() {
             <Line width="80%" height={28} style={localStyles.title} />
           </View>
           <View style={styles.scheduleBar}>
-            <Line width="65%" height={20} />
+            <Line width={18} height={18} />
+            <Line width="34%" height={18} />
           </View>
         </View>
         <View style={[styles.stickyTabs, styles.tabContainer, localStyles.tabs]}>

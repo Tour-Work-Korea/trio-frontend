@@ -17,6 +17,11 @@ import {
   isCompanionNotification,
   companionNotificationValue,
 } from '../features/companion/notificationRouting';
+import {
+  chatNotificationType,
+  isActivePartyRoom,
+  isPartyChatMessageType,
+} from '../features/partyChat/messageNotifications';
 import {navigationRef} from '@utils/navigationService';
 import {
   openNotificationTarget,
@@ -26,6 +31,9 @@ import {
 const AUTO_HIDE_MS = 4500;
 
 const normalizeType = data => {
+  if (isPartyChatMessageType(chatNotificationType(data))) {
+    return 'partyChat';
+  }
   if (isCompanionNotification(data)) {
     return 'companion';
   }
@@ -105,7 +113,9 @@ const BannerMeta = ({type, status}) => {
   const isCancelled = status === 'cancelled';
 
   const label =
-    type === 'companion'
+    type === 'partyChat'
+      ? t('partyChat.title')
+      : type === 'companion'
       ? t('companion.title')
       : isNotice
       ? t('notification.notice')
@@ -129,7 +139,9 @@ const BannerMeta = ({type, status}) => {
 const BannerIcon = ({type, rawType, status}) => {
   const isCancelled = status === 'cancelled';
   const Icon =
-    type === 'companion'
+    type === 'partyChat'
+      ? ChatIcon
+      : type === 'companion'
       ? rawType === 'COMPANION_CHAT_NOTICE'
         ? NoticeIcon
         : ChatIcon
@@ -183,13 +195,14 @@ export default function InAppNotificationBanner() {
   useEffect(() => {
     const unsubscribe = subscribeForegroundNotification(remoteMessage => {
       const currentRoute = navigationRef.getCurrentRoute();
+      const type = chatNotificationType(remoteMessage?.data);
+      const roomId = companionNotificationValue(remoteMessage?.data, 'roomId');
       if (
-        String(
-          companionNotificationValue(remoteMessage?.data, 'type') || '',
-        ).toUpperCase() === 'COMPANION_CHAT_MESSAGE' &&
-        currentRoute?.name === 'CompanionChat' &&
-        String(currentRoute.params?.roomId) ===
-          String(companionNotificationValue(remoteMessage.data, 'roomId'))
+        (isPartyChatMessageType(type) && isActivePartyRoom(roomId)) ||
+        (type === 'COMPANION_CHAT_MESSAGE' &&
+          roomId != null &&
+          currentRoute?.name === 'CompanionChat' &&
+          String(currentRoute.params?.roomId) === String(roomId))
       ) {
         return;
       }

@@ -8,6 +8,7 @@ import communityApi from '@utils/api/communityApi';
 import notificationApi from '@utils/api/notificationApi';
 import Toast from 'react-native-toast-message';
 import {chatGeneration} from '../features/companion/chatAuth';
+import {isPartyChatMessageType} from '../features/partyChat/messageNotifications';
 import {isPartyChatId, isPartyChatNotification} from '../features/partyChat/api';
 import {
   companionLinkTarget,
@@ -405,9 +406,11 @@ export const openNotificationTarget = async (
 ) => {
   const account = chatGeneration();
   notification = normalizeNotification(notification);
-  // The notification center already resolves details before routing. Push taps
-  // must do the same before choosing a type, including ID-only payloads.
-  if (!detailRead) {
+  const pushType = String(
+    getNestedFirstValue(notification, ['type', 'targetType', 'notificationType', 'eventType']) || '',
+  ).toUpperCase();
+  // Message push payloads already identify the room and can outlive inbox records.
+  if (!detailRead && !isPartyChatMessageType(pushType)) {
     notification = await fetchNotificationDetail(notification);
     if (account !== chatGeneration()) {
       return;
@@ -417,12 +420,17 @@ export const openNotificationTarget = async (
     getNestedFirstValue(notification, ['type', 'targetType', 'notificationType', 'eventType']) || '',
   ).toUpperCase();
   if (isPartyChatNotification(initialType)) {
-    const partyId = notification.partyId;
-    navigateTo(
-      navigation,
-      isPartyChatId(partyId) ? 'PartyChat' : 'CompanionInbox',
-      isPartyChatId(partyId) ? {partyId: String(partyId)} : undefined,
-    );
+    const {partyId, roomId} = notification;
+    if (isPartyChatId(partyId)) {
+      navigateTo(navigation, 'PartyChat', {
+        partyId: String(partyId),
+        ...(isPartyChatMessageType(initialType) && isPartyChatId(roomId)
+          ? {roomId: String(roomId)}
+          : {}),
+      });
+    } else {
+      navigateTo(navigation, 'CompanionInbox');
+    }
     return;
   }
   if (

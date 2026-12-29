@@ -119,13 +119,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 12,
+    marginBottom: 12,
     gap: 8,
   },
   scheduleText: {
     color: COLORS.grayscale_700,
   },
   partyDateSection: {
-    marginTop: 12,
     paddingVertical: 16,
     backgroundColor: COLORS.grayscale_0,
   },
@@ -223,14 +223,11 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: COLORS.grayscale_200,
     backgroundColor: COLORS.grayscale_0,
-    paddingTop: 32,
+    paddingTop: 24,
   },
   tabContainerContent: {
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  tabContainerAdvance: {
-    paddingTop: 24,
   },
   tabButton: {
     paddingBottom: 10,

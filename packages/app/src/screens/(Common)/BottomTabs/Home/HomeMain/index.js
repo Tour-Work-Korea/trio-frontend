@@ -104,9 +104,6 @@ const BUSINESS_INFO_KEYS = [
   'common.representativesLeeHaNeulJeongJaeWon',
 ];
 
-const extractNotificationItems = data =>
-  Array.isArray(data?.content) ? data.content : Array.isArray(data) ? data : [];
-
 const HomeMain = () => {
   const {t, i18n} = useTranslation();
   const isEnglish = (i18n.resolvedLanguage || i18n.language || '')
@@ -265,14 +262,10 @@ const HomeMain = () => {
 
       const fetchUnreadCount = async () => {
         try {
-          const {data} = await notificationApi.getMyNotifications(0, 100);
+          const {data} = await notificationApi.getUnreadCount();
 
           if (isActive) {
-            setUnreadCount(
-              extractNotificationItems(data).filter(
-                item => isNotificationCenterItem(item) && !item?.isRead,
-              ).length,
-            );
+            setUnreadCount(Number(data) || 0);
           }
         } catch (error) {
           if (isActive) {

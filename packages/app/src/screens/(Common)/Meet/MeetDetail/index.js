@@ -1500,10 +1500,7 @@ const MeetDetail = () => {
             horizontal
             showsHorizontalScrollIndicator={false}
             onLayout={sectionTabs.onTabBarLayout}
-            style={[
-              styles.tabContainer,
-              showPartyDateSelector && styles.tabContainerAdvance,
-            ]}
+            style={styles.tabContainer}
             contentContainerStyle={styles.tabContainerContent}>
             {TABS.map(tab => (
               <Pressable
