@@ -1,5 +1,5 @@
 import {useTranslation} from 'react-i18next';
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {
   View,
   Text,
@@ -31,10 +31,11 @@ const getDisplayRating = rating => {
   return Number.isFinite(ratingNumber) ? ratingNumber.toFixed(1) : '0.0';
 };
 
-const UserGuesthouseReviewList = () => {
+const UserGuesthouseReviewList = ({targetReviewId}) => {
   const {t} = useTranslation();
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(false);
+  const listRef = useRef(null);
 
   const fetchReviews = async () => {
     try {
@@ -57,6 +58,21 @@ const UserGuesthouseReviewList = () => {
   useEffect(() => {
     fetchReviews();
   }, []);
+
+  useEffect(() => {
+    if (!targetReviewId || reviews.length === 0) {
+      return;
+    }
+
+    const targetIndex = reviews.findIndex(
+      review => String(review.reviewId) === String(targetReviewId),
+    );
+    if (targetIndex >= 0) {
+      requestAnimationFrame(() => {
+        listRef.current?.scrollToIndex({index: targetIndex, animated: true});
+      });
+    }
+  }, [reviews, targetReviewId]);
 
   // 리뷰 삭제
   const handleDeleteReview = reviewId => {
@@ -195,7 +211,14 @@ const UserGuesthouseReviewList = () => {
   return (
     <View style={styles.container}>
       <FlatList
+        ref={listRef}
         data={reviews}
+        onScrollToIndexFailed={({index, averageItemLength}) => {
+          listRef.current?.scrollToOffset({
+            offset: Math.max(0, index * averageItemLength),
+            animated: true,
+          });
+        }}
         keyExtractor={item => String(item.reviewId ?? item.reservationId)}
         renderItem={renderReviewItem}
         contentContainerStyle={{}}

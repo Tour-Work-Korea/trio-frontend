@@ -80,9 +80,17 @@ import ReportIcon from '@assets/images/flag_report_black.svg';
 import ExitIcon from '@assets/images/exit_chat_black.svg';
 import NoticePinIcon from '@assets/images/pin_notice_black.svg';
 import ShareIcon from '@assets/images/share_black.svg';
-import {chatApi, companionApi, newIntentKey, uploadBinary} from './api';
+import {
+  chatApi,
+  companionApi,
+  listPartyChatRooms,
+  newIntentKey,
+  uploadBinary,
+} from './api';
+import {isPartyChatId, isPartyChatNotification, partyChatApi} from '../partyChat/api';
+import {PartyChatInvitationRow} from '../partyChat/screens';
 import {getChatProfile, peekChatProfile} from './chatProfileCache';
-import {isCompanionNotification} from './notificationRouting';
+import {companionNotificationValue, isCompanionNotification} from './notificationRouting';
 import {subscribeForegroundNotification} from '@utils/notifications';
 import {
   chatGeneration,
@@ -174,14 +182,39 @@ export function CompanionInbox({navigation: screenNavigation, route}) {
     async () => (token ? (await chatApi.list()).data : []),
     [token, userId],
   );
-  const reloadRooms = resource.reload;
+  const partyRooms = useChatResource(
+    async () => {
+      if (!token) return [];
+      const {data} = await listPartyChatRooms();
+      return Array.isArray(data)
+        ? data.filter(
+            room => room?.roomType === 'PARTY_GROUP' && isPartyChatId(room.partyId),
+          )
+        : [];
+    },
+    [token, userId],
+  );
+  const invitations = useChatResource(async () => {
+    if (!token) return [];
+    const {data} = await partyChatApi.invitations();
+    return Array.isArray(data) ? [...new Set(data.filter(isPartyChatId).map(String))] : [];
+  }, [token, userId]);
+  const reloadCompanionRooms = resource.reload;
+  const reloadPartyRooms = partyRooms.reload;
+  const reloadInvitations = invitations.reload;
+  const reloadRooms = useCallback(() => {
+    reloadCompanionRooms();
+    reloadPartyRooms();
+    reloadInvitations();
+  }, [reloadCompanionRooms, reloadPartyRooms, reloadInvitations]);
   useEffect(() => {
     if (!focused || !token) {
       return;
     }
     let timer;
     const unsubscribe = subscribeForegroundNotification(message => {
-      if (!isCompanionNotification(message?.data)) {
+      const type = String(companionNotificationValue(message?.data, 'type') || '').toUpperCase();
+      if (!isCompanionNotification(message?.data) && !isPartyChatNotification(type)) {
         return;
       }
       clearTimeout(timer);
@@ -292,7 +325,7 @@ export function CompanionInbox({navigation: screenNavigation, route}) {
       disposed = true;
     };
   }, [resource.data, focused, token, userId, myEmail]);
-  const rooms = (resource.data || []).map(room => {
+  const companionRooms = (resource.data || []).map(room => {
     const metadata = roomMetadata[room.roomId];
     const kind = String(metadata?.previewMessageId) === String(room.lastMessageId)
       ? metadata?.lastMessageContentKind : null;
@@ -305,17 +338,39 @@ export function CompanionInbox({navigation: screenNavigation, route}) {
       avatarsLoading: metadata?.avatarProfiles === undefined,
     };
   });
-  const filtered = rooms.filter(
-    room =>
-      (!role ||
-        (role === 'ORGANIZER'
-          ? room.myMemberRole === 'OWNER'
-          : room.myMemberRole && room.myMemberRole !== 'OWNER')) &&
+  const messageTime = room =>
+    room.lastMessageAt ? kstDate(room.lastMessageAt).getTime() || 0 : 0;
+  const rooms = [...companionRooms, ...(partyRooms.data || [])].sort(
+    (a, b) => messageTime(b) - messageTime(a),
+  );
+  const invitationIds = invitations.data || [];
+  const visibleInvitations = !role || role === 'PARTY' ? invitationIds : [];
+  const hasEntries = rooms.length > 0 || invitationIds.length > 0;
+  const loadingRooms = resource.loading || partyRooms.loading || invitations.loading;
+  const roomListError = resource.error || partyRooms.error || invitations.error;
+  const filtered = rooms.filter(room => {
+    const roomFilter =
+      room.roomType === 'PARTY_GROUP'
+        ? 'PARTY'
+        : room.myMemberRole === 'OWNER'
+        ? 'ORGANIZER'
+        : room.myMemberRole
+        ? 'PARTICIPANT'
+        : null;
+    return (
+      (!role || roomFilter === role) &&
       (!query.trim() ||
         `${room.title || ''} ${room.lastMessagePreview || ''}`
           .toLocaleLowerCase()
-          .includes(query.trim().toLocaleLowerCase())),
-  );
+          .includes(query.trim().toLocaleLowerCase()))
+    );
+  });
+  const inboxFilters = [
+    {value: '', label: 'common.all'},
+    {value: 'ORGANIZER', label: 'companion.role.ORGANIZER'},
+    {value: 'PARTICIPANT', label: 'companion.role.PARTICIPANT'},
+    {value: 'PARTY', label: 'common.activity'},
+  ];
   const findCompanions = () =>
     navigation.navigate('MainTabs', {
       screen: '커뮤니티',
@@ -346,45 +401,52 @@ export function CompanionInbox({navigation: screenNavigation, route}) {
         )}
       </View>
       <LoginGate navigation={navigation}>
-        {rooms.length > 0 && (
-          <View
-            style={{
-              paddingHorizontal: 20,
-              paddingTop: 4,
-              paddingBottom: 18,
-              gap: 12,
-            }}>
-            <View style={s.wrap}>
-              {['', 'ORGANIZER', 'PARTICIPANT'].map(value => (
-                <Chip
-                  key={value}
-                  label={t(value ? `companion.role.${value}` : 'common.all')}
-                  selected={value === role}
-                  onPress={() => setRole(value)}
-                />
-              ))}
-            </View>
-            {searchOpen && (
-              <TextInput
-                accessibilityLabel={t('companion.inbox.searchPlaceholder')}
-                placeholder={t('companion.inbox.searchPlaceholder')}
-                placeholderTextColor={C.grayscale_400}
-                value={query}
-                onChangeText={setQuery}
-                style={[
-                  s.input,
-                  {backgroundColor: C.grayscale_100, borderWidth: 0},
-                ]}
-                returnKeyType="search"
+        <View
+          style={{
+            paddingHorizontal: 20,
+            paddingTop: 4,
+            paddingBottom: 18,
+            gap: 12,
+          }}>
+          <View style={s.wrap}>
+            {inboxFilters.map(({value, label}) => (
+              <Chip
+                key={value}
+                label={t(label)}
+                selected={value === role}
+                onPress={() => setRole(value)}
               />
-            )}
+            ))}
           </View>
-        )}
-        {resource.loading && !resource.data ? (
+          {searchOpen && (
+            <TextInput
+              accessibilityLabel={t('companion.inbox.searchPlaceholder')}
+              placeholder={t('companion.inbox.searchPlaceholder')}
+              placeholderTextColor={C.grayscale_400}
+              value={query}
+              onChangeText={setQuery}
+              style={[
+                s.input,
+                {backgroundColor: C.grayscale_100, borderWidth: 0},
+              ]}
+              returnKeyType="search"
+            />
+          )}
+        </View>
+        {loadingRooms &&
+        !hasEntries &&
+        (!resource.data || !partyRooms.data || !invitations.data) ? (
           <ChatSkeleton inbox />
         ) : (
-          <ResourceBody resource={resource} scroll={false}>
-            {!rooms.length ? (
+          <ResourceBody
+            resource={{
+              loading: loadingRooms,
+              data: hasEntries ? rooms : null,
+              error: hasEntries ? null : roomListError,
+              reload: reloadRooms,
+            }}
+            scroll={false}>
+            {!hasEntries && !role ? (
               <View
                 style={{
                   flex: 1,
@@ -428,23 +490,45 @@ export function CompanionInbox({navigation: screenNavigation, route}) {
                 }}
                 refreshControl={
                   <RefreshControl
-                    refreshing={resource.loading}
-                    onRefresh={resource.reload}
+                    refreshing={loadingRooms}
+                    onRefresh={reloadRooms}
                   />
                 }>
+                {visibleInvitations.length > 0 && (
+                  <View style={{gap: 8, marginBottom: 12}}>
+                    <Txt style={{fontWeight: '600'}}>
+                      {t('partyChat.invitations')}
+                    </Txt>
+                    {visibleInvitations.map(partyId => (
+                      <PartyChatInvitationRow
+                        key={partyId}
+                        partyId={partyId}
+                        onPress={() =>
+                          navigation.navigate('PartyChat', {partyId})
+                        }
+                      />
+                    ))}
+                  </View>
+                )}
                 {filtered.map(room => (
                   <InboxRoom
-                    key={room.roomId}
+                    key={`${room.roomType}:${room.roomId}`}
                     room={room}
-                    onPress={() =>
+                    onPress={() => {
+                      if (room.roomType === 'PARTY_GROUP') {
+                        navigation.navigate('PartyChat', {
+                          partyId: String(room.partyId),
+                        });
+                        return;
+                      }
                       navigation.navigate('CompanionChat', {
                         roomId: room.roomId,
                         companionId: room.companionId,
-                      })
-                    }
+                      });
+                    }}
                   />
                 ))}
-                {!filtered.length && (
+                {!filtered.length && !visibleInvitations.length && (
                   <Txt
                     style={[
                       s.small,
@@ -452,6 +536,9 @@ export function CompanionInbox({navigation: screenNavigation, route}) {
                     ]}>
                     {t('companion.inbox.noMatches')}
                   </Txt>
+                )}
+                {!!roomListError && (
+                  <Action label={t('companion.retry')} onPress={reloadRooms} />
                 )}
               </ScrollView>
             )}

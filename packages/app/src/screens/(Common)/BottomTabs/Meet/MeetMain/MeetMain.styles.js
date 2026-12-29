@@ -1,14 +1,18 @@
 import {StyleSheet} from 'react-native';
 import {COLORS} from '@constants/colors';
 
+const REGION_CHIP_SCALE = 0.94;
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.grayscale_100,
+    backgroundColor: COLORS.grayscale_0,
   },
   body: {
     flex: 1,
     backgroundColor: COLORS.grayscale_0,
+  },
+  contentInset: {
     paddingHorizontal: 16,
   },
   listContent: {
@@ -17,13 +21,25 @@ const styles = StyleSheet.create({
 
   // 검색
   topContent: {
+    backgroundColor: COLORS.grayscale_0,
     paddingTop: 20,
-    paddingBottom: 14,
+    paddingBottom: 4,
     paddingHorizontal: 16,
   },
   regionBar: {
     backgroundColor: COLORS.grayscale_0,
-    paddingTop: 8,
+    paddingTop: 4,
+    paddingHorizontal: 16,
+    overflow: 'hidden',
+  },
+  pinnedRegionBar: {
+    paddingTop: 12,
+  },
+  compactRegionChips: {
+    width: `${100 / REGION_CHIP_SCALE}%`,
+    marginBottom: -6,
+    transformOrigin: 'left top',
+    transform: [{scale: REGION_CHIP_SCALE}],
   },
   contentTitle: {
     color: COLORS.grayscale_800,
@@ -52,7 +68,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 12,
+    paddingBottom: 8,
+    paddingHorizontal: 16,
+    gap: 4,
+  },
+  stickyFilters: {
+    backgroundColor: COLORS.grayscale_0,
   },
   eventSection: {
     paddingTop: 8,
@@ -116,19 +137,20 @@ const styles = StyleSheet.create({
   filterRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    width: '100%',
+    flex: 1,
+    minWidth: 0,
   },
   filterButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 10,
-    paddingVertical: 8,
+    paddingVertical: 7,
     borderRadius: 18,
     backgroundColor: COLORS.grayscale_100,
   },
   filterText: {
-    marginLeft: 6,
+    marginLeft: 4,
     color: COLORS.grayscale_800,
   },
   filterTextActive: {
@@ -136,34 +158,24 @@ const styles = StyleSheet.create({
   },
   quickTagScroll: {
     paddingHorizontal: 8,
-    gap: 8,
+    gap: 5,
   },
   quickTagChip: {
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingVertical: 7,
     borderRadius: 100,
     backgroundColor: COLORS.grayscale_100,
     alignItems: 'center',
     justifyContent: 'center',
   },
   quickTagText: {
+    fontSize: 13,
     color: COLORS.grayscale_900,
   },
   quickTagChipActive: {
     backgroundColor: COLORS.grayscale_0,
     borderWidth: 1,
     borderColor: COLORS.primary_orange,
-  },
-  sortButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginLeft: 8,
-    padding: 10,
-  },
-  sortText: {
-    marginLeft: 8,
-    color: COLORS.grayscale_700,
   },
 
   // 게하 카드
@@ -250,6 +262,12 @@ const styles = StyleSheet.create({
     gap: 4,
     marginTop: 'auto',
     minHeight: 44,
+  },
+  groupedPartyPriceRow: {
+    alignSelf: 'flex-end',
+    justifyContent: 'center',
+    marginTop: 'auto',
+    minHeight: 40,
   },
   partyTitleColor: {
     color: COLORS.grayscale_900,

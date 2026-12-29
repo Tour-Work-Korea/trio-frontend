@@ -42,8 +42,8 @@ import useUserStore from '@stores/userStore';
 import notificationApi from '@utils/api/notificationApi';
 import {subscribeForegroundNotification} from '@utils/notifications';
 import {isNotificationCenterItem} from '../../../../(User)/UserMyPage/NotificationCenter/notificationVisibility';
-import {chatApi, companionEnabled} from '../../../../../features/companion/api';
-import {isCompanionNotification} from '../../../../../features/companion/notificationRouting';
+import {companionEnabled} from '../../../../../features/companion/api';
+import {affectsChatUnreadBadge, createChatUnreadLoader} from '../../../../../features/partyChat/unreadBadge';
 import {formatNumber} from '@utils/localeFormat';
 // import {trimJejuPrefix} from '@utils/formatAddress';
 
@@ -261,6 +261,7 @@ const HomeMain = () => {
       }
 
       setChatUnreadCount(null);
+      const loadChatUnreadCount = createChatUnreadLoader();
 
       const fetchUnreadCount = async () => {
         try {
@@ -288,21 +289,13 @@ const HomeMain = () => {
         }
 
         try {
-          const {data} = await chatApi.list();
+          const count = await loadChatUnreadCount();
           if (isActive) {
-            setChatUnreadCount(
-              (Array.isArray(data) ? data : []).reduce((total, room) => {
-                const count = Number(room.unreadCount);
-                return (
-                  total +
-                  (Number.isFinite(count) ? Math.max(0, count) : 0)
-                );
-              }, 0),
-            );
+            setChatUnreadCount(count);
           }
         } catch {
           if (isActive) {
-            setChatUnreadCount(0);
+            setChatUnreadCount(previous => previous ?? 0);
           }
         }
       };
@@ -313,14 +306,18 @@ const HomeMain = () => {
         if (isNotificationCenterItem(message?.data)) {
           fetchUnreadCount();
         }
-        if (isCompanionNotification(message?.data)) {
+        if (affectsChatUnreadBadge(message?.data)) {
           fetchChatUnreadCount();
         }
       });
+      const webBadgeRefresh = Platform.OS === 'web' && companionEnabled
+        ? setInterval(fetchChatUnreadCount, 30000)
+        : null;
 
       return () => {
         isActive = false;
         unsubscribe();
+        if (webBadgeRefresh !== null) clearInterval(webBadgeRefresh);
       };
     }, [accessToken]),
   );

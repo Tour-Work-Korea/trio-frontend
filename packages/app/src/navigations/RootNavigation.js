@@ -77,6 +77,8 @@ import {
   MeetCancelConfirm,
   MeetCancelSuccess,
   NotificationCenter,
+  PartyChat,
+  PartyChatInvitations,
   NotificationSettings,
   CommunityDetail,
   CommunityWrite,
@@ -234,6 +236,8 @@ const RootNavigation = ({onReady} = {}) => {
           name="NotificationCenter"
           component={NotificationCenter}
         />
+        <Stack.Screen name="PartyChat" component={PartyChat} />
+        <Stack.Screen name="PartyChatInvitations" component={PartyChatInvitations} />
         <Stack.Screen
           name="NotificationSettings"
           component={NotificationSettings}

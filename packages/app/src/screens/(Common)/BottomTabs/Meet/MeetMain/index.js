@@ -18,7 +18,7 @@ import {useFocusEffect, useNavigation} from '@react-navigation/native';
 import {FONTS} from '@constants/fonts';
 import styles from './MeetMain.styles';
 import MeetFilterModal from '@components/modals/Meet/MeetFilterModal';
-import MeetSortModal from '@components/modals/Meet/MeetSortModal';
+import {formatPartyListPrice} from '@utils/formatPartyListPrice';
 import userMeetApi from '@utils/api/userMeetApi';
 import {toggleFavorite} from '@utils/toggleFavorite';
 import {prefetchImageUrls} from '@components/AppImage';
@@ -104,33 +104,6 @@ const getDateEventDisplayKey = party => {
     .join('|');
 };
 
-const getPartyPrice = party => {
-  const optionPrices = Array.isArray(party?.priceOptions)
-    ? party.priceOptions
-        .map(option => option?.amount)
-        .filter(value => value != null && value !== '')
-        .map(Number)
-        .filter(Number.isFinite)
-    : [];
-
-  if (optionPrices.length > 0) {
-    return Math.min(...optionPrices);
-  }
-
-  const legacyPrices = [
-    party?.amount,
-    party?.femaleAmount,
-    party?.nonGuestAmount,
-    party?.maleNonAmount,
-    party?.femaleNonAmount,
-  ]
-    .filter(value => value != null && value !== '')
-    .map(Number)
-    .filter(Number.isFinite);
-
-  return legacyPrices.length > 0 ? Math.min(...legacyPrices) : 0;
-};
-
 const MeetMain = () => {
   const language = useLocaleStore(state => state.language);
   const {t} = useTranslation();
@@ -138,14 +111,26 @@ const MeetMain = () => {
   const inFlightKeyRef = useRef(null);
   const requestIdRef = useRef(0);
   const lastSuccessfulRequestRef = useRef(null);
+  const listHeaderHeight = useRef(0);
+  const scrollOffset = useRef(0);
+  const filtersPinned = useRef(false);
+  const [isFilterBarPinned, setIsFilterBarPinned] = useState(false);
+
+  const updatePinnedFilters = useCallback(() => {
+    const pinned =
+      listHeaderHeight.current > 0 &&
+      scrollOffset.current >= listHeaderHeight.current;
+    if (filtersPinned.current !== pinned) {
+      filtersPinned.current = pinned;
+      setIsFilterBarPinned(pinned);
+    }
+  }, []);
   const region = useMeetRegionStore(state => state.region);
   const setRegion = useMeetRegionStore(state => state.setRegion);
 
   const [filterModalVisible, setFilterModalVisible] = useState(false);
   const [filterInitialScrollTarget, setFilterInitialScrollTarget] =
     useState(null);
-  const [sortModalVisible, setSortModalVisible] = useState(false);
-  const [sortOption, setSortOption] = useState('RECOMMEND');
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
 
   const [scaleId, setScaleId] = useState(null);
@@ -165,8 +150,8 @@ const MeetMain = () => {
   const [refreshing, setRefreshing] = useState(false);
 
   const requestKey = useMemo(
-    () => JSON.stringify({language, sortOption, scaleId, stayId, filters, region}),
-    [language, sortOption, scaleId, stayId, filters, region],
+    () => JSON.stringify({language, scaleId, stayId, filters, region}),
+    [language, scaleId, stayId, filters, region],
   );
 
   const fetchRecent = useCallback(
@@ -200,7 +185,7 @@ const MeetMain = () => {
           setMeets([]);
         }
 
-        const params = withPartyRegion({sortBy: sortOption}, region);
+        const params = withPartyRegion({sortBy: 'RECOMMEND'}, region);
         if (scaleId) {
           params.isBigParty = isBigById[scaleId];
         }
@@ -252,7 +237,6 @@ const MeetMain = () => {
     },
     [
       requestKey,
-      sortOption,
       scaleId,
       stayId,
       filters,
@@ -273,10 +257,8 @@ const MeetMain = () => {
       navigation.addListener?.('blur', () => {
         setFilters(DEFAULT_FILTERS);
         setFilterModalVisible(false);
-        setSortModalVisible(false);
         setScaleId(null);
         setStayId(null);
-        setSortOption('RECOMMEND');
         setRegion('ALL');
       }),
     [navigation, setRegion],
@@ -322,7 +304,7 @@ const MeetMain = () => {
   const dateEvents = useMemo(() => {
     const now = dayjs();
 
-    const sortedEvents = meets
+    const upcomingEvents = meets
       .filter(party => party?.scheduleType === 'DATE_EVENT')
       .filter(party => {
         const start = dayjs(getPartyStartDateTime(party));
@@ -331,14 +313,9 @@ const MeetMain = () => {
           start.isValid() &&
           start.isAfter(now)
         );
-      })
-      .sort(
-        (a, b) =>
-          dayjs(getPartyStartDateTime(a)).valueOf() -
-          dayjs(getPartyStartDateTime(b)).valueOf(),
-      );
+      });
 
-    return sortedEvents.reduce(
+    return upcomingEvents.reduce(
       (acc, party) => {
         const key = getDateEventDisplayKey(party);
 
@@ -411,8 +388,9 @@ const MeetMain = () => {
   };
 
   // 파티 카드
-  const renderPartyItem = (item, guesthouseId) => {
+  const renderPartyItem = item => {
     const isFav = !!item.isLiked;
+    const hasPrice = item.chargeType === 'FREE' || item.amount != null;
     return (
       <TouchableOpacity
         key={String(item.partyId)}
@@ -459,7 +437,13 @@ const MeetMain = () => {
               </Text>
             </View>
           </View>
-          {renderGuesthouseButton(guesthouseId)}
+          {hasPrice && (
+            <View style={styles.groupedPartyPriceRow}>
+              <Text style={[FONTS.fs_14_semibold, styles.eventPrice]}>
+                {formatPartyListPrice(item, t)}
+              </Text>
+            </View>
+          )}
         </View>
       </TouchableOpacity>
     );
@@ -475,7 +459,6 @@ const MeetMain = () => {
       ? item?.partyStartTime?.slice(0, 5) ??
         (start.isValid() ? formatWhenTime(getPartyStartDateTime(item)) : '')
       : `${start.format('YY.MM.DD (ddd)')} · ${startTime}`;
-    const price = getPartyPrice(item);
 
     return (
       <View key={String(item.partyId)} style={styles.eventGroup}>
@@ -554,10 +537,7 @@ const MeetMain = () => {
             </View>
             <View style={styles.eventFooter}>
               <Text style={[FONTS.fs_14_semibold, styles.eventPrice]}>
-                {price === 0
-                  ? t('common.free')
-                  : t('common.valueWon', {value1: price.toLocaleString('ko-KR')})}
-                {!daily && price > 0 ? ' ~' : null}
+                {formatPartyListPrice(item, t)}
               </Text>
               {renderGuesthouseButton(guesthouseId, styles.eventDetailsButton, !daily)}
             </View>
@@ -624,9 +604,7 @@ const MeetMain = () => {
           nestedScrollEnabled
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.partyList}>
-          {item.parties.map(party =>
-            renderPartyItem(party, getPartyGuesthouseId(party) ?? item.guesthouseId),
-          )}
+          {item.parties.map(renderPartyItem)}
         </ScrollView>
       </View>
     );
@@ -670,37 +648,140 @@ const MeetMain = () => {
   const hasActiveFilters =
     region !== 'ALL' || quickTags.some(tag => Boolean(tag.selected));
   const DisplayFilterIcon = hasActiveFilters ? ActiveFilterIcon : FilterIcon;
+  // The search/banner header is index 0. Keep both filter rows in one sticky cell.
+  const rows = ['filters', 'intro', ...groupedGuesthouses];
+
+  const renderSearch = () => (
+    <View style={styles.topContent}>
+      <Text style={[FONTS.fs_20_semibold, styles.contentTitle]}>
+        {t('common.activity')}
+      </Text>
+      <Text style={[FONTS.fs_16_medium, styles.contentSubTitle]}>
+        {t('meet.findAGuesthouseWithActivity')}
+      </Text>
+      <TouchableOpacity
+        style={styles.searchBox}
+        activeOpacity={1}
+        onPress={() => navigation.navigate('MeetSearch')}>
+        <SearchIcon width={20} height={20} />
+        <Text style={[FONTS.fs_14_regular, styles.searchPlaceholder]}>
+          {t('meet.whenAndWhereAreYouLeaving')}
+        </Text>
+      </TouchableOpacity>
+    </View>
+  );
+
+  const renderFilters = () => (
+    <View style={styles.stickyFilters}>
+      <View style={[styles.regionBar, isFilterBarPinned && styles.pinnedRegionBar]}>
+        <View style={styles.compactRegionChips}>
+          <RegionChips value={region} onChange={setRegion} inset={false} />
+        </View>
+      </View>
+      <View style={styles.filterHeader}>
+        <View style={styles.filterRow}>
+          <TouchableOpacity
+            activeOpacity={1}
+            style={[
+              styles.filterButton,
+              hasActiveFilters && styles.quickTagChipActive,
+            ]}
+            accessibilityRole="button"
+            accessibilityState={{selected: hasActiveFilters}}
+            onPress={() => openFilterModal(null)}>
+            <DisplayFilterIcon width={16} height={16} />
+            <Text
+              style={[
+                FONTS.fs_14_medium,
+                styles.filterText,
+                hasActiveFilters && styles.filterTextActive,
+              ]}>
+              {t('common.filter')}
+            </Text>
+          </TouchableOpacity>
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.quickTagScroll}>
+            {quickTags.map(tag => (
+              <TouchableOpacity
+                activeOpacity={1}
+                key={tag.target}
+                style={[
+                  styles.quickTagChip,
+                  tag.selected && styles.quickTagChipActive,
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel={tag.label}
+                accessibilityState={{selected: Boolean(tag.selected)}}
+                accessibilityValue={
+                  tag.selected ? {text: tag.selected} : undefined
+                }
+                onPress={() => openFilterModal(tag.target)}>
+                <Text style={[FONTS.fs_14_medium, styles.quickTagText]}>
+                  {tag.selected || tag.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
+      </View>
+    </View>
+  );
+
+  const renderIntro = () => (
+    <View style={styles.contentInset}>
+      {dateEvents.length > 0 && (
+        <View style={styles.eventSection}>
+          <Text style={[FONTS.fs_18_semibold, styles.sectionTitle]}>
+            {t('meet.event')}
+          </Text>
+          <Text style={[FONTS.fs_14_regular, styles.sectionDescription]}>
+            {t('meet.experienceSpecialEventsYouDonTWantToMiss')}
+          </Text>
+          <View style={styles.eventList}>
+            {dateEvents.map(item => renderFeatureCard(item))}
+          </View>
+          {groupedGuesthouses.length > 0 && (
+            <View style={styles.dailySectionHeader}>
+              <Text style={[FONTS.fs_18_semibold, styles.sectionTitle]}>
+                {t('meet.dailyActivity')}
+              </Text>
+              <Text style={[FONTS.fs_14_regular, styles.sectionDescription]}>
+                {t('meet.makeSpecialMemoriesWithNewPeopleToday')}
+              </Text>
+            </View>
+          )}
+        </View>
+      )}
+      {groupedGuesthouses.length === 0 &&
+        (loading ? (
+          <ScreenSkeleton layout={styles} />
+        ) : dateEvents.length === 0 ? (
+          <View style={styles.emptyWrap}>
+            <Text style={[FONTS.fs_16_regular, styles.emptyText]}>
+              {t('meet.thereIsNoActivityToDisplay')}
+            </Text>
+          </View>
+        ) : null)}
+    </View>
+  );
 
   return (
     <View style={styles.container}>
-      <View style={styles.topContent}>
-        <Text style={[FONTS.fs_20_semibold, styles.contentTitle]}>
-          {t('common.activity')}
-        </Text>
-        <Text style={[FONTS.fs_16_medium, styles.contentSubTitle]}>
-          {t('meet.findAGuesthouseWithActivity')}
-        </Text>
-        <TouchableOpacity
-          style={styles.searchBox}
-          activeOpacity={1}
-          onPress={() => navigation.navigate('MeetSearch')}>
-          <SearchIcon width={20} height={20} />
-          <Text style={[FONTS.fs_14_regular, styles.searchPlaceholder]}>
-            {t('meet.whenAndWhereAreYouLeaving')}
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.regionBar}>
-        <RegionChips value={region} onChange={setRegion} />
-      </View>
-
       <View style={styles.body}>
         <FlatList
-          data={groupedGuesthouses}
+          data={rows}
+          stickyHeaderIndices={[1]}
+          scrollEventThrottle={16}
+          onScroll={event => {
+            scrollOffset.current = event.nativeEvent.contentOffset.y;
+            updatePinnedFilters();
+          }}
           {...(Platform.OS !== 'web'
             ? {
-                initialNumToRender: 4,
+                initialNumToRender: 6,
                 maxToRenderPerBatch: 4,
                 windowSize: 7,
                 refreshControl: (
@@ -711,110 +792,34 @@ const MeetMain = () => {
                 ),
               }
             : {})}
-          keyExtractor={(item, index) =>
-            item.guesthouseId
-              ? String(item.guesthouseId)
-              : `${item.guesthouseName}-${index}`
-          }
-          renderItem={renderGuesthouseItem}
+          keyExtractor={(item, index) => {
+            if (typeof item === 'string') return item;
+            return item.guesthouseId
+              ? `guesthouse:${item.guesthouseId}`
+              : `${item.guesthouseName}-${index}`;
+          }}
+          renderItem={({item}) => {
+            if (item === 'filters') return renderFilters();
+            if (item === 'intro') return renderIntro();
+            return (
+              <View style={styles.contentInset}>
+                {renderGuesthouseItem({item})}
+              </View>
+            );
+          }}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
-            <View>
-              <PartyBanners key={language} />
-              {/* 검색 필터 */}
-              <View style={styles.filterHeader}>
-                <View style={styles.filterRow}>
-                  <TouchableOpacity
-                    activeOpacity={1}
-                    style={[
-                      styles.filterButton,
-                      hasActiveFilters && styles.quickTagChipActive,
-                    ]}
-                    accessibilityRole="button"
-                    accessibilityState={{selected: hasActiveFilters}}
-                    onPress={() => openFilterModal(null)}>
-                    <DisplayFilterIcon width={18} height={18} />
-                    <Text
-                      style={[
-                        FONTS.fs_16_medium,
-                        styles.filterText,
-                        hasActiveFilters && styles.filterTextActive,
-                      ]}>
-                      {t('common.filter')}
-                    </Text>
-                  </TouchableOpacity>
-
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={styles.quickTagScroll}>
-                    {quickTags.map(tag => (
-                      <TouchableOpacity
-                        activeOpacity={1}
-                        key={tag.target}
-                        style={[
-                          styles.quickTagChip,
-                          tag.selected && styles.quickTagChipActive,
-                        ]}
-                        accessibilityRole="button"
-                        accessibilityState={{selected: Boolean(tag.selected)}}
-                        onPress={() => openFilterModal(tag.target)}>
-                        <Text style={[FONTS.fs_14_medium, styles.quickTagText]}>
-                          {tag.selected || tag.label}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                  </ScrollView>
-                </View>
-                {/* <TouchableOpacity
-                activeOpacity={1}
-                style={styles.sortButton}
-                onPress={() => setSortModalVisible(true)}>
-                <SortIcon width={20} height={20} />
-                <Text style={[FONTS.fs_16_medium, styles.sortText]}>정렬</Text>
-                </TouchableOpacity> */}
+            <View
+              onLayout={event => {
+                listHeaderHeight.current = event.nativeEvent.layout.height;
+                updatePinnedFilters();
+              }}>
+              {renderSearch()}
+              <View style={styles.contentInset}>
+                <PartyBanners key={language} />
               </View>
-              {dateEvents.length > 0 && (
-                <View style={styles.eventSection}>
-                  <Text style={[FONTS.fs_18_semibold, styles.sectionTitle]}>
-                    {t('meet.event')}
-                  </Text>
-                  <Text
-                    style={[FONTS.fs_14_regular, styles.sectionDescription]}>
-                    {t('meet.experienceSpecialEventsYouDonTWantToMiss')}
-                  </Text>
-                  <View style={styles.eventList}>
-                    {dateEvents.map(item => renderFeatureCard(item))}
-                  </View>
-                  {groupedGuesthouses.length > 0 && (
-                    <View style={styles.dailySectionHeader}>
-                      <Text style={[FONTS.fs_18_semibold, styles.sectionTitle]}>
-                        {t('meet.dailyActivity')}
-                      </Text>
-                      <Text
-                        style={[
-                          FONTS.fs_14_regular,
-                          styles.sectionDescription,
-                        ]}>
-                        {t('meet.makeSpecialMemoriesWithNewPeopleToday')}
-                      </Text>
-                    </View>
-                  )}
-                </View>
-              )}
             </View>
-          }
-          ListEmptyComponent={
-            loading ? (
-              <ScreenSkeleton layout={styles} />
-            ) : dateEvents.length === 0 ? (
-              <View style={styles.emptyWrap}>
-                <Text style={[FONTS.fs_16_regular, styles.emptyText]}>
-                  {t('meet.thereIsNoActivityToDisplay')}
-                </Text>
-              </View>
-            ) : null
           }
         />
       </View>
@@ -833,15 +838,6 @@ const MeetMain = () => {
         }}
       />
 
-      <MeetSortModal
-        visible={sortModalVisible}
-        onClose={() => setSortModalVisible(false)}
-        selected={sortOption}
-        onSelect={value => {
-          setSortOption(value);
-          setSortModalVisible(false);
-        }}
-      />
     </View>
   );
 };

@@ -61,8 +61,8 @@ export default function ScreenSkeleton({title, layout}) {
                     <Line style={layout.partyThumb} />
                     <View style={layout.partyInfo}>
                       <Copy />
-                      <View style={layout.partyDetailsButton}>
-                        <Line width={72} height={14} />
+                      <View style={layout.groupedPartyPriceRow}>
+                        <Line width={54} height={14} />
                       </View>
                     </View>
                   </View>

@@ -33,6 +33,8 @@ export const WEB_ROUTES = {
 };
 
 export const WEB_STATIC_ROUTE_BY_SCREEN = {
+  PartyChat: '/my/contents/chat',
+  PartyChatInvitations: '/my/contents/chat/invitations',
   CompanionDetail: '/companions/detail',
   CompanionWrite: '/companions/write',
   MyCompanions: '/companions/my',

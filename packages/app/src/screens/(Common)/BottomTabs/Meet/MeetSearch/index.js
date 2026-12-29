@@ -19,6 +19,7 @@ import styles from './MeetSearch.styles';
 import userMeetApi from '@utils/api/userMeetApi';
 import EmptyState from '@components/EmptyState';
 import {formatServiceRegion} from '@utils/formatServiceRegion';
+import {formatPartyListPrice} from '@utils/formatPartyListPrice';
 import {prefetchImageUrls} from '@components/AppImage';
 import AppImage from '@screens/_components/ContentImage';
 
@@ -32,7 +33,6 @@ import {useMeetRegionStore} from '../regions/store';
 import {withPartyRegion} from '../regions/params';
 
 const mapApiToUI = it => {
-  const price = it.isGuest ? it.amount : it.nonGuestAmount ?? it.amount;
   return {
     id: it.partyId,
     placeName: it.guesthouseName,
@@ -42,7 +42,9 @@ const mapApiToUI = it => {
     startAt: it.partyStartDateTime,
     joined: it.numOfAttendance,
     capacity: it.maxAttendance,
-    price: Number(price || 0),
+    amount: it.amount,
+    chargeType: it.chargeType,
+    priceOptions: it.priceOptions,
     isLiked: !!it.isLiked,
   };
 };
@@ -236,8 +238,7 @@ const MeetSearch = () => {
               </Text>
             </View>
             <Text style={[FONTS.fs_18_semibold, styles.priceText]}>
-              {item.price.toLocaleString()}
-              {t('common.won')}
+              {formatPartyListPrice(item, t)}
             </Text>
           </View>
         </View>

@@ -1,4 +1,4 @@
-import {chatApi, companionEnabled} from '../../../features/companion/api';
+import {companionEnabled} from '../../../features/companion/api';
 import CompanionIcon from '@assets/images/companion_orange.svg';
 import {useTranslation} from 'react-i18next';
 import React, {useCallback, useEffect, useState} from 'react';
@@ -42,7 +42,7 @@ import userEmployApi from '@utils/api/userEmployApi';
 import userMeetApi from '@utils/api/userMeetApi';
 import {subscribeForegroundNotification} from '@utils/notifications';
 import {isNotificationCenterItem} from './NotificationCenter/notificationVisibility';
-import {isCompanionNotification} from '../../../features/companion/notificationRouting';
+import {affectsChatUnreadBadge, createChatUnreadLoader} from '../../../features/partyChat/unreadBadge';
 import {formatNumber} from '@utils/localeFormat';
 
 const extractNotificationItems = data =>
@@ -78,20 +78,16 @@ const UserMyPage = () => {
     let disposed = false;
     let busy = false;
     let appState = AppState.currentState;
+    const loadChatUnreadCount = createChatUnreadLoader();
     const refresh = async () => {
       if (disposed || busy || (appState && appState !== 'active')) {
         return;
       }
       busy = true;
       try {
-        const {data} = await chatApi.list();
+        const count = await loadChatUnreadCount();
         if (!disposed) {
-          setChatUnreadCount(
-            (Array.isArray(data) ? data : []).reduce((total, room) => {
-              const count = Number(room.unreadCount);
-              return total + (Number.isFinite(count) ? Math.max(0, count) : 0);
-            }, 0),
-          );
+          setChatUnreadCount(count);
         }
       } catch {
         if (!disposed) {
@@ -104,7 +100,7 @@ const UserMyPage = () => {
     refresh();
     const unsubscribeNotification = subscribeForegroundNotification(
       async message => {
-        if (isCompanionNotification(message?.data)) {
+        if (affectsChatUnreadBadge(message?.data)) {
           refresh();
         }
         if (isNotificationCenterItem(message?.data)) {

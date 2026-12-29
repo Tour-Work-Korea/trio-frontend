@@ -36,6 +36,30 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.grayscale_200,
     marginBottom: 24,
   },
+  chatEntry: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 56,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    marginBottom: 20,
+    borderRadius: 12,
+    backgroundColor: COLORS.secondary_orange,
+  },
+  chatEntryIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.grayscale_0,
+  },
+  chatEntryLabel: {
+    flex: 1,
+    minWidth: 0,
+    color: COLORS.grayscale_900,
+  },
 
   // 콘텐츠 정보
   infoRow: {

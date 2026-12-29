@@ -6,7 +6,7 @@ import SkeletonLayout, {
   Repeat,
 } from '@screens/_components/SkeletonLayout';
 
-export default function ScreenSkeleton({title, layout}) {
+export default function ScreenSkeleton({title, layout, showChat}) {
   return (
     <SkeletonLayout title={title}>
       <View style={layout.body}>
@@ -15,6 +15,15 @@ export default function ScreenSkeleton({title, layout}) {
           <Line style={layout.image} />
         </View>
         <View style={layout.divide} />
+        {showChat && (
+          <View style={layout.chatEntry}>
+            <Line width={32} height={32} style={{borderRadius: 16}} />
+            <View style={layout.chatEntryLabel}>
+              <Line width="42%" height={18} />
+            </View>
+            <Line width={16} height={16} />
+          </View>
+        )}
         <Repeat count={4}>
           {() => (
             <View style={layout.infoRow}>

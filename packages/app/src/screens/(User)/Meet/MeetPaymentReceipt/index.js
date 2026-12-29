@@ -9,6 +9,7 @@ import {FONTS} from '@constants/fonts';
 import {COLORS} from '@constants/colors';
 import {PAYMENT_TYPE_LABEL} from '@constants/payment';
 import Header from '@components/Header';
+import AdaptiveText from '@components/AdaptiveText';
 import styles from './MeetPaymentReceipt.styles';
 import ButtonWhite from '@components/ButtonWhite';
 import ScreenSkeleton from './LoadingSkeleton';
@@ -16,7 +17,9 @@ import reservationPaymentApi from '@utils/api/reservationPaymentApi';
 import {formatLocalDateTimeToDotAndTimeWithDay} from '@utils/formatDate';
 import {trimJejuPrefix} from '@utils/formatAddress';
 import AlertModal from '@components/modals/AlertModal';
-import AppImage from '@components/AppImage';
+import ContentImage from '@screens/_components/ContentImage';
+import ChatIcon from '@assets/images/chat_bubbles_orange.svg';
+import ChevronRight from '@assets/images/chevron_right_gray.svg';
 
 export default function MeetPaymentReceipt() {
   const {t} = useTranslation();
@@ -68,7 +71,24 @@ export default function MeetPaymentReceipt() {
         return;
       }
 
-      setReservationDetail(data);
+      let resolvedPartyId = data?.partyId ?? partyId;
+      if (data?.reservationStatus === 'CONFIRMED' && resolvedPartyId == null) {
+        try {
+          const {data: summaries} =
+            await reservationPaymentApi.getPartyReservationList();
+          const reservations = Array.isArray(summaries)
+            ? summaries
+            : summaries?.content ?? [];
+          resolvedPartyId = reservations.find(
+            reservation => String(reservation.reservationId) === String(reservationId),
+          )?.partyId;
+        } catch {
+          // Keep the receipt usable when the optional room lookup fails.
+        }
+      }
+      setReservationDetail(
+        resolvedPartyId != null ? {...data, partyId: resolvedPartyId} : data,
+      );
       if (openContactModal && data?.reservationStatus !== 'PENDING') {
         setContactGuesthouseOpen(true);
       }
@@ -92,7 +112,7 @@ export default function MeetPaymentReceipt() {
     } finally {
       setLoading(false);
     }
-  }, [isFromDeeplink, navigation, openContactModal, reservationId, t]);
+  }, [isFromDeeplink, navigation, openContactModal, partyId, reservationId, t]);
 
   useEffect(() => {
     fetchReservationDetail();
@@ -198,6 +218,7 @@ export default function MeetPaymentReceipt() {
   };
 
   const isPending = reservationDetail?.reservationStatus === 'PENDING';
+  const chatPartyId = reservationDetail?.partyId ?? partyId;
   const headerTitle = isPending
     ? t('meet.waitingForApplication')
     : reservationDetail?.reservationStatus === 'COMPLETED'
@@ -222,7 +243,11 @@ export default function MeetPaymentReceipt() {
         <Header title={headerTitle} />
 
         {loading ? (
-          <ScreenSkeleton layout={styles} title={t('meet.retrievingReservationInformation')} />
+          <ScreenSkeleton
+            layout={styles}
+            title={t('meet.retrievingReservationInformation')}
+            showChat={!isPending}
+          />
         ) : (
           <View style={styles.body}>
             {/* 콘텐츠 제목, 사진 */}
@@ -242,7 +267,7 @@ export default function MeetPaymentReceipt() {
                       });
                     }
                   }}>
-                  <AppImage
+                  <ContentImage
                     uri={reservationDetail.partyImage}
                     style={styles.image}
                   />
@@ -251,6 +276,27 @@ export default function MeetPaymentReceipt() {
             </View>
 
             <View style={styles.divide} />
+            {reservationDetail?.reservationStatus === 'CONFIRMED' &&
+              chatPartyId != null && (
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={t('partyChat.title')}
+                  activeOpacity={0.75}
+                  style={styles.chatEntry}
+                  onPress={() =>
+                    navigation.navigate('PartyChat', {partyId: String(chatPartyId)})
+                  }>
+                  <View style={styles.chatEntryIcon}>
+                    <ChatIcon width={20} height={20} />
+                  </View>
+                  <AdaptiveText
+                    variant="button"
+                    style={[FONTS.fs_16_semibold, styles.chatEntryLabel]}>
+                    {t('partyChat.title')}
+                  </AdaptiveText>
+                  <ChevronRight width={16} height={16} />
+                </TouchableOpacity>
+              )}
 
             <View style={styles.infoRow}>
               <Text style={[FONTS.fs_14_medium, styles.label]}>
