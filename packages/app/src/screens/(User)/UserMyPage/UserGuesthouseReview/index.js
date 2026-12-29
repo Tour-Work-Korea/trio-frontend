@@ -1,6 +1,7 @@
 import {useTranslation} from 'react-i18next';
-import React, {useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {View, Text, TouchableOpacity} from 'react-native';
+import {useRoute} from '@react-navigation/native';
 
 import Header from '@components/Header';
 import styles from './UserGuesthouseReview.styles';
@@ -23,8 +24,25 @@ const TABS = [
 
 const UserGuesthouseReview = () => {
   const {t} = useTranslation();
-  const [reviewType, setReviewType] = useState('guesthouse');
-  const [activeTab, setActiveTab] = useState('write');
+  const route = useRoute();
+  const requestedReviewType = route.params?.reviewType;
+  const requestedActiveTab = route.params?.activeTab;
+  const targetReviewId = route.params?.reviewId;
+  const [reviewType, setReviewType] = useState(
+    requestedReviewType === 'party' ? 'party' : 'guesthouse',
+  );
+  const [activeTab, setActiveTab] = useState(
+    requestedActiveTab === 'written' ? 'written' : 'write',
+  );
+
+  useEffect(() => {
+    if (requestedReviewType === 'guesthouse' || requestedReviewType === 'party') {
+      setReviewType(requestedReviewType);
+    }
+    if (requestedActiveTab === 'write' || requestedActiveTab === 'written') {
+      setActiveTab(requestedActiveTab);
+    }
+  }, [requestedActiveTab, requestedReviewType, targetReviewId]);
 
   const renderTabContent = () => {
     if (activeTab === 'write') {
@@ -35,9 +53,9 @@ const UserGuesthouseReview = () => {
       );
     } else if (activeTab === 'written') {
       return reviewType === 'guesthouse' ? (
-        <UserGuesthouseReviewList />
+        <UserGuesthouseReviewList targetReviewId={targetReviewId} />
       ) : (
-        <UserPartyReviewList />
+        <UserPartyReviewList targetReviewId={targetReviewId} />
       );
     }
   };

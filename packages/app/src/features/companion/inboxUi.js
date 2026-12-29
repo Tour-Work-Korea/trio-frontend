@@ -2,6 +2,7 @@ import React from 'react';
 import {TouchableOpacity, View} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import Avatar from '@components/Avatar';
+import PartyChatIcon from '@assets/images/chat_bubbles_orange.svg';
 import {
   SkeletonPulse,
   SkeletonBlock,
@@ -14,6 +15,7 @@ import {Txt, styles as s} from './ui';
 export function InboxRoom({room, onPress}) {
   const {t} = useTranslation();
   const group = room.roomType === 'COMPANION_GROUP';
+  const party = room.roomType === 'PARTY_GROUP';
   const sentAt = room.lastMessageAt;
   let time = '';
   if (sentAt) {
@@ -41,7 +43,19 @@ export function InboxRoom({room, onPress}) {
         paddingVertical: 20,
       }}>
       <View style={{width: 52, height: 52, justifyContent: 'center'}}>
-        {room.avatarsLoading ? (
+        {party ? (
+          <View
+            style={{
+              width: 48,
+              height: 48,
+              borderRadius: 24,
+              backgroundColor: C.secondary_orange,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}>
+            <PartyChatIcon width={24} height={24} />
+          </View>
+        ) : room.avatarsLoading ? (
           <SkeletonPulse decorative style={{width: 52, height: 52}}>
             <SkeletonBlock
               style={{
@@ -98,7 +112,7 @@ export function InboxRoom({room, onPress}) {
       </View>
       <View style={{flex: 1, minWidth: 0, gap: 6}}>
         <View style={{flexDirection: 'row', alignItems: 'center', gap: 6}}>
-          {room.myMemberRole && (
+          {(party || room.myMemberRole) && (
             <View
               style={{
                 backgroundColor: C.grayscale_100,
@@ -109,7 +123,9 @@ export function InboxRoom({room, onPress}) {
               <Txt
                 style={{fontSize: 10, lineHeight: 15, color: C.grayscale_500}}>
                 {t(
-                  room.myMemberRole === 'OWNER'
+                  party
+                    ? 'partyChat.title'
+                    : room.myMemberRole === 'OWNER'
                     ? 'companion.role.ORGANIZER'
                     : 'companion.role.PARTICIPANT',
                 )}

@@ -209,6 +209,9 @@ const styles = StyleSheet.create({
   },
 
   // 하단탭
+  stickyTabs: {
+    backgroundColor: COLORS.grayscale_0,
+  },
   tabContainer: {
     ...Platform.select({
       web: {
@@ -217,18 +220,17 @@ const styles = StyleSheet.create({
         flexShrink: 0,
       },
     }),
-    marginTop: 12,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.grayscale_200,
     backgroundColor: COLORS.grayscale_0,
-    paddingTop: 20,
+    paddingTop: 32,
   },
   tabContainerContent: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   tabContainerAdvance: {
-    marginTop: 4,
+    paddingTop: 24,
   },
   tabButton: {
     paddingBottom: 10,
@@ -248,31 +250,14 @@ const styles = StyleSheet.create({
   tabTextActive: {
     color: COLORS.primary_blue,
   },
-  tabPager: {
-    flex: 1,
-    ...Platform.select({
-      web: {
-        touchAction: 'pan-y',
-      },
-    }),
-  },
-  tabPagerContent: {
-    ...Platform.select({
-      web: {
-        touchAction: 'pan-y',
-      },
-    }),
-  },
-  tabPage: {
-    flexShrink: 0,
-  },
-
   tabContent: {
     gap: 12,
     paddingHorizontal: 20,
     backgroundColor: COLORS.grayscale_0,
-    flex: 1,
     paddingTop: 12,
+    paddingBottom: 24,
+  },
+  lastSection: {
     paddingBottom: 180,
   },
   // 상세 안내

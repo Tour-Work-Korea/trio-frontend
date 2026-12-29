@@ -176,6 +176,9 @@ chat.interceptors.response.use(
   },
 );
 const rooms = '/api/v1/chat/rooms';
+export const listPartyChatRooms = () =>
+  chat.get(rooms, {params: {context: 'PARTY'}});
+
 export const chatApi = {
   profile: id => chat.get(`/api/v1/chat/users/${id}/profile`),
   report: body => chat.post('/api/v1/chat/reports', body),
