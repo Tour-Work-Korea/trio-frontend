@@ -89,6 +89,7 @@ import {
 } from './api';
 import {isPartyChatId, isPartyChatNotification, partyChatApi} from '../partyChat/api';
 import {PartyChatInvitationRow} from '../partyChat/screens';
+import CopyableChatText from './CopyableChatText';
 import {getChatProfile, peekChatProfile} from './chatProfileCache';
 import {companionNotificationValue, isCompanionNotification} from './notificationRouting';
 import {subscribeForegroundNotification} from '@utils/notifications';
@@ -643,7 +644,7 @@ function PrivateImage({message, roomId, compact = false}) {
     </SkeletonPulse>
   );
 }
-function MessageContent({message, roomId}) {
+function MessageContent({message, roomId, copyable = false}) {
   const {t} = useTranslation();
   const navigation = useNavigation();
   const payload = parsePayload(message);
@@ -698,7 +699,9 @@ function MessageContent({message, roomId}) {
       </View>
     );
   }
-  return <Txt>{message.content}</Txt>;
+  return copyable && (!message.contentKind || message.contentKind === 'TEXT')
+    ? <CopyableChatText text={message.content} />
+    : <Txt>{message.content}</Txt>;
 }
 
 export function CompanionChat({navigation: screenNavigation, route}) {
@@ -2321,7 +2324,7 @@ export function CompanionChat({navigation: screenNavigation, route}) {
                               paddingHorizontal: 12,
                               paddingVertical: 10,
                             }}>
-                            <MessageContent message={message} roomId={roomId} />
+                            <MessageContent message={message} roomId={roomId} copyable />
                           </View>
                           {message.pending && (
                             <TouchableOpacity

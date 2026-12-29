@@ -6,6 +6,7 @@ import useUserStore from '@stores/userStore';
 import {openNotificationTarget} from './notifications';
 import {companionLinkTarget} from '../features/companion/notificationRouting';
 import {showErrorModal} from '@utils/loginModalHub';
+import {parsePartyChatInvitationLink} from '../features/partyChat/invitationLink';
 import {parseInvitationLink} from '../features/companion/invitationLink';
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -183,6 +184,13 @@ const DeeplinkHandler = ({enabled = true}) => {
 
   const handleUrl = useCallback(
     async url => {
+      if (/^(?:https:\/\/[^/]+\/|ddakji:\/\/)contents\/chat\/invite\//i.test(url)) {
+        const invitation = parsePartyChatInvitationLink(url);
+        if (invitation && (await waitForNavigationReady())) {
+          navigate('PartyChatInvitation', invitation);
+        }
+        return;
+      }
       if (/^(?:https:\/\/[^/]+\/|ddakji:\/\/)companion\/invite\//i.test(url)) {
         const params = parseInvitationLink(url) ||
           parseInvitationLink(

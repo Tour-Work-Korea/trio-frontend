@@ -6,6 +6,8 @@ import {navigationRef} from '@utils/navigationService';
 import useAmenityStore from '@stores/amenityStore';
 import useUserStore from '@stores/userStore';
 import {takePendingInvitation} from '../features/companion/invitationLink';
+import {takePendingPartyChatInvitation} from '../features/partyChat/invitationLink';
+import {PartyChatInvitation} from '../features/partyChat/screens';
 
 import UndefinedStack from './undefinedStack';
 import BottomTabs from '@screens/(Common)/BottomTabs';
@@ -116,6 +118,11 @@ function MainTabsWithInvitation(props) {
   const {navigation} = props;
   useEffect(() => {
     if (accessToken) {
+      const partyInvitation = takePendingPartyChatInvitation();
+      if (partyInvitation?.token) {
+        navigation.navigate('PartyChatInvitation', partyInvitation);
+        return;
+      }
       const invitation = takePendingInvitation();
       if (invitation?.token) {
         navigation.navigate('CompanionInvitation', invitation);
@@ -237,6 +244,7 @@ const RootNavigation = ({onReady} = {}) => {
           component={NotificationCenter}
         />
         <Stack.Screen name="PartyChat" component={PartyChat} />
+        <Stack.Screen name="PartyChatInvitation" component={PartyChatInvitation} />
         <Stack.Screen name="PartyChatInvitations" component={PartyChatInvitations} />
         <Stack.Screen
           name="NotificationSettings"

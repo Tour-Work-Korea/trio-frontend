@@ -22,13 +22,16 @@ import Avatar from '@components/Avatar';
 import BackIcon from '@assets/images/chevron_left_gray.svg';
 import {COLORS} from '@constants/colors';
 import {FONTS} from '@constants/fonts';
+import ContentImage from '@screens/_components/ContentImage';
 import SkeletonLayout, {Line} from '@screens/_components/SkeletonLayout';
 import useUserStore from '@stores/userStore';
 import userMeetApi from '@utils/api/userMeetApi';
 import {getBackendErrorMessage} from '@utils/localizedError';
 import {formatDate, formatNumber} from '@utils/localeFormat';
+import {getWebDeviceType} from '@utils/webOpenApp';
 import {chatApi, listPartyChatRooms, newIntentKey} from '../companion/api';
 import {chatGeneration} from '../companion/chatAuth';
+import {getChatProfile} from '../companion/chatProfileCache';
 import {
   countText,
   displayDate,
@@ -37,8 +40,15 @@ import {
   mergeMessages,
 } from '../companion/model';
 import ChatSkeleton from '../companion/chatSkeleton';
-import {Txt, styles as chatStyles} from '../companion/ui';
-import {isPartyChatId, partyChatApi} from './api';
+import CopyableChatText from '../companion/CopyableChatText';
+import {Txt, styles as chatStyles, useResource} from '../companion/ui';
+import {acceptPartyChatInvitationLink, isPartyChatId, partyChatApi} from './api';
+import {
+  isPartyChatInvitationToken,
+  partyChatInvitationPath,
+  rememberPartyChatInvitation,
+} from './invitationLink';
+import {trackActivePartyRoom} from './messageNotifications';
 
 const STATUS_KEYS = {
   SCHEDULED: 'partyChat.scheduled',
@@ -248,14 +258,103 @@ export function PartyChatInvitations() {
   );
 }
 
-export function PartyChat() {
-  const {params} = useRoute();
+export function PartyChatInvitation({route, navigation}) {
+  const {t} = useTranslation();
+  const {partyId, token} = route.params ?? {};
+  const signedIn = useUserStore(state => Boolean(state.accessToken && state.userRole === 'USER'));
+  const valid = isPartyChatId(partyId) && isPartyChatInvitationToken(token);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState(null);
+  const request = useRef(null);
+  const attemptedAppLink = useRef(null);
+  const appLink = valid && Platform.OS === 'web' && getWebDeviceType() !== 'desktop'
+    ? `ddakji://${partyChatInvitationPath({partyId, token}).slice(1)}`
+    : null;
+
+  useEffect(() => {
+    if (!appLink || attemptedAppLink.current === appLink || window.location.hash !== `#token=${token}`) return;
+    attemptedAppLink.current = appLink;
+    try {
+      window.location.assign(appLink);
+    } catch {}
+  }, [appLink, token]);
+
+  useFocusEffect(useCallback(() => {
+    setSubmitting(false);
+    setError(null);
+    return () => {
+      request.current = null;
+    };
+  }, [partyId, token]));
+
+  const login = () => {
+    rememberPartyChatInvitation({partyId, token});
+    navigation.navigate('Login');
+  };
+
+  const join = async () => {
+    if (!valid || !signedIn || request.current) return;
+    const attempt = {};
+    const session = chatGeneration();
+    request.current = attempt;
+    setSubmitting(true);
+    setError(null);
+    try {
+      await acceptPartyChatInvitationLink(partyId, token);
+      if (request.current === attempt && session === chatGeneration()) {
+        navigation.replace('PartyChat', {partyId, fromInvitationLink: true});
+      }
+    } catch (failure) {
+      if (request.current === attempt && session === chatGeneration()) {
+        setError(getBackendErrorMessage(failure) || t('errors.generic'));
+      }
+    } finally {
+      if (request.current === attempt) {
+        request.current = null;
+        setSubmitting(false);
+      }
+    }
+  };
+
   return (
-    <PartyChatAccess key={String(params?.partyId)} partyId={params?.partyId} />
+    <View style={styles.screen}>
+      <Header title={t('partyChat.linkTitle')} />
+      <View style={styles.body}>
+        {!valid ? (
+          <Text>{t('companion.invitation.invalid')}</Text>
+        ) : (
+          <>
+            {error && <Text accessibilityRole="alert">{error}</Text>}
+            <Action
+              label={signedIn ? t('partyChat.joinWithLink') : t('common.loginRequired')}
+              onPress={signedIn ? join : login}
+              disabled={submitting}
+            />
+            {appLink && (
+              <Action label={t('events.openAppTitle')} onPress={() => window.location.assign(appLink)} />
+            )}
+          </>
+        )}
+      </View>
+    </View>
   );
 }
 
-function PartyChatAccess({partyId}) {
+export function PartyChat() {
+  const {params} = useRoute();
+  const userId = useUserStore(state => state.userProfile?.userId);
+  return (
+    <PartyChatAccess
+      key={`${params?.partyId}:${params?.roomId}:${params?.view}:${userId}`}
+      partyId={params?.partyId}
+      expectedRoomId={params?.roomId}
+      view={params?.view}
+      fromInvitationLink={params?.fromInvitationLink === true}
+    />
+  );
+}
+
+function PartyChatAccess({partyId, expectedRoomId, view, fromInvitationLink}) {
   const {t} = useTranslation();
   const navigation = useNavigation();
   const signedIn = useUserStore(state =>
@@ -271,31 +370,43 @@ function PartyChatAccess({partyId}) {
   useFocusEffect(
     useCallback(() => {
       focused.current = true;
-      setAccess(null);
       setError(null);
       let active = true;
+      let timer;
+      let retries = 12;
       const session = chatGeneration();
-      if (signedIn && isPartyChatId(partyId)) {
-        partyChatApi.access(partyId).then(
-          ({data}) => {
-            if (active && session === chatGeneration())
-              setAccess(data ?? {status: 'CLOSED'});
-          },
-          failure => {
-            if (active && session === chatGeneration()) {
-              setError(
-                getBackendErrorMessage(failure) ||
-                  t('companion.chatUnavailable'),
-              );
-            }
-          },
-        );
-      }
+      const load = async () => {
+        try {
+          const {data} = await partyChatApi.access(partyId);
+          if (!active || session !== chatGeneration()) return;
+          if (
+            data?.status === 'READY' &&
+            expectedRoomId != null &&
+            String(data.roomId) !== String(expectedRoomId)
+          ) {
+            setAccess(null);
+            setError(t('companion.chatUnavailable'));
+            return;
+          }
+          setAccess(data ?? {status: 'CLOSED'});
+          if (fromInvitationLink && data?.status === 'PENDING' && retries > 0) {
+            retries -= 1;
+            timer = setTimeout(load, 5000);
+          }
+        } catch (failure) {
+          if (active && session === chatGeneration()) {
+            setAccess(null);
+            setError(getBackendErrorMessage(failure) || t('companion.chatUnavailable'));
+          }
+        }
+      };
+      if (signedIn && isPartyChatId(partyId)) load();
       return () => {
         active = false;
+        clearTimeout(timer);
         focused.current = false;
       };
-    }, [partyId, retry, signedIn, t]),
+    }, [partyId, expectedRoomId, retry, signedIn, fromInvitationLink, t]),
   );
 
   const accept = async () => {
@@ -322,13 +433,19 @@ function PartyChatAccess({partyId}) {
   };
 
   if (signedIn && access?.status === 'READY' && isPartyChatId(access.roomId)) {
-    return (
-      <Room
-        key={String(access.roomId)}
-        roomId={String(access.roomId)}
-        partyId={partyId}
-      />
-    );
+    const roomId = String(access.roomId);
+    if (view === 'members' || view === 'search') {
+      const Panel = view === 'members' ? PartyRoomMembers : PartyRoomSearch;
+      const back = () => {
+        if (navigation.canGoBack()) {
+          navigation.goBack();
+        } else {
+          navigation.replace('PartyChat', {partyId, roomId});
+        }
+      };
+      return <Panel key={roomId} roomId={roomId} onBack={back} />;
+    }
+    return <Room key={roomId} roomId={roomId} partyId={partyId} />;
   }
 
   const opensAt =
@@ -398,6 +515,169 @@ function PartyChatAccess({partyId}) {
   );
 }
 
+function PartyRoomResults({resource, empty, rows, footer, memberRows = false}) {
+  const {t} = useTranslation();
+  if (resource.loading && rows.length === 0) {
+    return (
+      <SkeletonLayout>
+        <View style={styles.body}>
+          {[0, 1, 2].map(row => (
+            <View key={row} style={[chatStyles.row, styles.resultRow]}>
+              {memberRows && <Line width={36} height={36} style={styles.memberAvatar} />}
+              <View style={[chatStyles.grow, styles.messageItem]}>
+                <Line width="55%" height={16} />
+                {!memberRows && <Line width="90%" height={16} />}
+              </View>
+            </View>
+          ))}
+        </View>
+      </SkeletonLayout>
+    );
+  }
+  const error = resource.error && (
+    <View style={styles.body}>
+      <Txt accessibilityRole="alert">
+        {getBackendErrorMessage(resource.error) || t('errors.generic')}
+      </Txt>
+      <Action label={t('common.retry')} onPress={resource.reload} />
+    </View>
+  );
+  return (
+    <FlatList
+      data={rows}
+      keyExtractor={row => row.key}
+      contentContainerStyle={styles.body}
+      keyboardShouldPersistTaps="handled"
+      renderItem={({item}) => item.content}
+      ListEmptyComponent={!error && empty ? <Txt>{empty}</Txt> : null}
+      ListFooterComponent={error || footer || null}
+    />
+  );
+}
+
+function PartyRoomMembers({roomId, onBack}) {
+  const {t} = useTranslation();
+  const userId = useUserStore(state => state.userProfile?.userId);
+  const resource = useResource(async () => {
+    const {data} = await chatApi.members(roomId);
+    return Promise.all(
+      data.filter(member => member.membershipStatus === 'ACTIVE').map(async member => {
+        const profile = await getChatProfile(member.userId).catch(() => null);
+        return {...member, profile};
+      }),
+    );
+  }, [roomId]);
+  const members = resource.data ?? [];
+  return (
+    <View style={styles.screen}>
+      <Header title={t('partyChat.members')} onPress={onBack} />
+      <PartyRoomResults
+        resource={resource}
+        memberRows
+        empty={t('partyChat.noMembers')}
+        rows={members.map(member => {
+          const name = member.displayName ||
+            (member.role === 'OWNER'
+              ? t('partyChat.host')
+              : member.profile?.displayName) ||
+            t('companion.memberId', {id: member.userId});
+          return {
+            key: String(member.userId),
+            content: (
+              <View style={[chatStyles.row, styles.resultRow]}>
+                {member.profile?.profileImageUrl ? (
+                  <ContentImage uri={member.profile.profileImageUrl} style={styles.memberAvatar} />
+                ) : (
+                  <Avatar size={36} />
+                )}
+                <Txt style={chatStyles.grow}>
+                  {userId != null && String(userId) === String(member.userId)
+                    ? t('companion.group.me', {name})
+                    : name}
+                </Txt>
+              </View>
+            ),
+          };
+        })}
+      />
+    </View>
+  );
+}
+
+function PartyRoomSearch({roomId, onBack}) {
+  const {t} = useTranslation();
+  const [query, setQuery] = useState('');
+  const [submitted, setSubmitted] = useState('');
+  const [results, setResults] = useState([]);
+  const [cursor, setCursor] = useState(null);
+  const resource = useResource(async isCurrent => {
+    if (!submitted) return [];
+    const {data} = await chatApi.search(roomId, submitted, cursor);
+    if (isCurrent()) {
+      setResults(previous => cursor ? mergeMessages(previous, data).reverse() : data);
+    }
+    return data;
+  }, [roomId, submitted, cursor]);
+  const submit = () => {
+    const next = query.trim();
+    if (next === submitted && cursor == null) {
+      if (next) resource.reload();
+      return;
+    }
+    setResults([]);
+    setCursor(null);
+    setSubmitted(next);
+  };
+  const page = resource.data;
+  return (
+    <KeyboardAvoidingView
+      style={styles.screen}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Header title={t('companion.search')} onPress={onBack} />
+      <View style={styles.body}>
+        <TextInput
+          accessibilityLabel={t('companion.searchLabel')}
+          placeholder={t('companion.searchLabel')}
+          returnKeyType="search"
+          value={query}
+          onChangeText={setQuery}
+          onSubmitEditing={submit}
+          style={styles.input}
+        />
+        <Action label={t('common.search')} onPress={submit} />
+      </View>
+      {submitted ? (
+        <PartyRoomResults
+          resource={resource}
+          empty={t('companion.noResults')}
+          rows={results.map(message => ({
+            key: String(message.messageId),
+            content: (
+              <View style={styles.messageItem}>
+                <Txt style={chatStyles.small}>
+                  {t('companion.group.searchSender', {
+                    name: message.senderName ||
+                      t('companion.memberId', {id: message.senderUserId}),
+                    time: displayTime(message.sentAt),
+                  })}
+                </Txt>
+                <Txt>{message.content}</Txt>
+              </View>
+            ),
+          }))}
+          footer={page?.length === 20 && (
+            <Action
+              label={t('companion.loadMore')}
+              disabled={resource.loading}
+              onPress={() => setCursor(page[page.length - 1].messageId)}
+            />
+          )}
+        />
+      ) : null}
+    </KeyboardAvoidingView>
+  );
+}
+
 function Room({roomId, partyId}) {
   const {t} = useTranslation();
   const navigation = useNavigation();
@@ -414,11 +694,20 @@ function Room({roomId, partyId}) {
   const [retry, setRetry] = useState(0);
   const socket = useRef(null);
   const outgoing = useRef(null);
+  const draftRevision = useRef(0);
+  const input = useRef(null);
   const list = useRef(null);
   const keyboardFrame = useRef(null);
   const [keyboardOffset, setKeyboardOffset] = useState(0);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const historyReader = useRef(null);
+  const hasRoom = Boolean(room);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (hasRoom) return trackActivePartyRoom(roomId);
+    }, [hasRoom, roomId]),
+  );
 
   useEffect(() => {
     if (Platform.OS !== 'ios') return;
@@ -525,13 +814,13 @@ function Room({roomId, partyId}) {
             if (
               type === 'ACK' &&
               outgoing.current &&
-              outgoing.current.clientMessageId === payload?.clientMessageId
+              outgoing.current.frame.clientMessageId === payload?.clientMessageId
             ) {
               clearTimeout(sendTimeout);
-              const sent = outgoing.current;
+              const {frame: sent, revision} = outgoing.current;
               outgoing.current = null;
               setSending(false);
-              setDraft('');
+              if (draftRevision.current === revision) setDraft('');
               setMessages(previous =>
                 mergeMessages(previous, [
                   {
@@ -548,7 +837,7 @@ function Room({roomId, partyId}) {
               type === 'ERROR' &&
               outgoing.current &&
               (!event.clientMessageId ||
-                outgoing.current.clientMessageId === event.clientMessageId)
+                outgoing.current.frame.clientMessageId === event.clientMessageId)
             ) {
               clearTimeout(sendTimeout);
               setSending(false);
@@ -612,15 +901,16 @@ function Room({roomId, partyId}) {
     const transport = socket.current;
     if (!content || sending || transport?.connection?.readyState !== 1) return;
     const frame =
-      outgoing.current?.content === content
-        ? outgoing.current
+      outgoing.current?.frame.content === content
+        ? outgoing.current.frame
         : {
             type: 'SEND_MESSAGE',
             contentKind: 'TEXT',
             content,
             clientMessageId: newIntentKey(),
           };
-    outgoing.current = frame;
+    outgoing.current = {frame, revision: draftRevision.current};
+    input.current?.focus();
     setSending(true);
     setError(null);
     try {
@@ -664,15 +954,26 @@ function Room({roomId, partyId}) {
             </Txt>
             {room?.activeMemberCount != null && (
               <Txt style={chatStyles.small}>
-                {countText(
-                  t,
-                  'companion.chat.groupMembers',
-                  room.activeMemberCount,
-                )}
+                {countText(t, 'companion.chat.groupMembers', room.activeMemberCount)}
               </Txt>
             )}
           </View>
         </View>
+        {room && (
+          <View style={[chatStyles.row, styles.roomActions]}>
+            {['members', 'search'].map(view => (
+              <TouchableOpacity
+                key={view}
+                accessibilityRole="button"
+                style={styles.roomAction}
+                onPress={() => navigation.push('PartyChat', {partyId, roomId, view})}>
+                <Txt style={chatStyles.orange}>
+                  {t(view === 'members' ? 'partyChat.members' : 'companion.search')}
+                </Txt>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
         {!room ? (
           error ? (
             <View style={styles.body}>
@@ -758,12 +1059,19 @@ function Room({roomId, partyId}) {
                               {item.senderName}
                             </Txt>
                           )}
-                          <View
-                            style={[styles.message, item.mine && styles.mine]}>
-                            <Txt style={styles.messageText}>
-                              {item.content || t('companion.photoMessage')}
-                            </Txt>
-                          </View>
+                          {item.content && (!item.contentKind || item.contentKind === 'TEXT') ? (
+                            <CopyableChatText
+                              text={item.content}
+                              style={styles.messageText}
+                              bubbleStyle={[styles.message, item.mine && styles.mine]}
+                            />
+                          ) : (
+                            <View style={[styles.message, item.mine && styles.mine]}>
+                              <Txt style={styles.messageText}>
+                                {item.content || t('companion.photoMessage')}
+                              </Txt>
+                            </View>
+                          )}
                         </View>
                         {!item.mine && time}
                       </View>
@@ -781,13 +1089,17 @@ function Room({roomId, partyId}) {
                 },
               ]}>
               <TextInput
+                ref={input}
                 accessibilityLabel={t('companion.messagePlaceholder')}
                 placeholder={t('companion.messagePlaceholder')}
                 value={draft}
                 maxLength={2000}
                 multiline
-                editable={connected && !sending}
-                onChangeText={setDraft}
+                editable={connected}
+                onChangeText={text => {
+                  draftRevision.current += 1;
+                  setDraft(text);
+                }}
                 placeholderTextColor={COLORS.grayscale_400}
                 onFocus={() =>
                   list.current?.scrollToOffset({offset: 0, animated: false})
@@ -830,6 +1142,10 @@ const styles = StyleSheet.create({
   historyLoading: {flex: 1},
   roomHeader: {paddingHorizontal: 16, paddingVertical: 12},
   roomBack: {padding: 4},
+  roomActions: {paddingHorizontal: 16, flexWrap: 'wrap'},
+  roomAction: {paddingHorizontal: 4, paddingVertical: 10},
+  resultRow: {minHeight: 40},
+  memberAvatar: {width: 36, height: 36, borderRadius: 18},
   roomTitle: {fontWeight: '600'},
   messageList: {paddingHorizontal: 20, paddingVertical: 12, gap: 12},
   dayLabel: {textAlign: 'center'},

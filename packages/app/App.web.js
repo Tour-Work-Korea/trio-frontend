@@ -15,6 +15,7 @@ import {I18nextProvider} from 'react-i18next';
 import i18n from './src/i18n';
 import useLocaleStore, {initializeLocale} from './src/stores/localeStore';
 import ReviewPromptGate from '@components/ReviewPromptGate';
+import {WEB_STATIC_ROUTE_BY_SCREEN} from './src/web/routes';
 
 const LOGOUT_HOME_LOCK_KEY = '__TRIO_LOGOUT_HOME_LOCK__';
 
@@ -33,6 +34,9 @@ const PROTECTED_WEB_PATHS = new Set(['/guesthouses/reviews']);
 
 const isProtectedWebPath = pathname => {
   const normalizedPath = pathname || '/';
+  if (normalizedPath.replace(/\/+$/, '') === WEB_STATIC_ROUTE_BY_SCREEN.PartyChat) {
+    return false;
+  }
 
   if (PROTECTED_WEB_PATHS.has(normalizedPath)) {
     return true;

@@ -45,9 +45,6 @@ import {isNotificationCenterItem} from './NotificationCenter/notificationVisibil
 import {affectsChatUnreadBadge, createChatUnreadLoader} from '../../../features/partyChat/unreadBadge';
 import {formatNumber} from '@utils/localeFormat';
 
-const extractNotificationItems = data =>
-  Array.isArray(data?.content) ? data.content : Array.isArray(data) ? data : [];
-
 const REVIEW_BUBBLE_DISMISSED_COUNT_KEY =
   'trio:my-review-bubble-dismissed-count';
 
@@ -105,13 +102,9 @@ const UserMyPage = () => {
         }
         if (isNotificationCenterItem(message?.data)) {
           try {
-            const {data} = await notificationApi.getMyNotifications(0, 100);
+            const {data} = await notificationApi.getUnreadCount();
             if (!disposed) {
-              setUnreadCount(
-                extractNotificationItems(data).filter(
-                  item => isNotificationCenterItem(item) && !item?.isRead,
-                ).length,
-              );
+              setUnreadCount(Number(data) || 0);
             }
           } catch {}
         }
@@ -215,7 +208,7 @@ const UserMyPage = () => {
             userMyApi.getMyReviews(),
             userMyApi.getMyCoupons(),
             userMyApi.getPointBalance(),
-            notificationApi.getMyNotifications(0, 100),
+            notificationApi.getUnreadCount(),
             userMyApi.getMyFavoriteGuesthouses(),
             userMeetApi.getFavoriteParties(),
             userEmployApi.getLikeRecruits(),
@@ -247,11 +240,7 @@ const UserMyPage = () => {
             Array.isArray(couponsRes.data) ? couponsRes.data.length : 0,
           );
           setPointBalance(pointRes?.data?.currentPoints ?? 0);
-          setUnreadCount(
-            extractNotificationItems(notificationsRes.data).filter(
-              item => isNotificationCenterItem(item) && !item?.isRead,
-            ).length,
-          );
+          setUnreadCount(Number(notificationsRes.data) || 0);
 
           const totalFavorites =
             (Array.isArray(favoritesRes.data) ? favoritesRes.data.length : 0) +
