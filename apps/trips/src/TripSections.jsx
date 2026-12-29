@@ -203,8 +203,8 @@ export function Booking({trip, priceOptions = trip.priceOptions, sales = {}}) {
             <img
               src={trip.bookingPoster.src}
               alt={trip.bookingPoster.alt}
-              width="1080"
-              height="1350"
+              width={trip.bookingPoster.width}
+              height={trip.bookingPoster.height}
               loading="lazy"
             />
           </a>
@@ -231,8 +231,10 @@ export function Booking({trip, priceOptions = trip.priceOptions, sales = {}}) {
                 <p className="nm-option-date">{option.dates}</p>
                 {discounted && (
                   <span className="nm-price-discount">
-                    <small>얼리버드</small>
-                    <del>{formatPrice(option.originalAmount)}</del>
+                    <small>얼리버드 할인</small>
+                    <span>
+                      정가 <del>{formatPrice(option.originalAmount)}</del>
+                    </span>
                   </span>
                 )}
               </div>

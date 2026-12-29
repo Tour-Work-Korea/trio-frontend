@@ -46,6 +46,7 @@ export const regroundJejuSecondSeason = {
   reviews: [
     {
       author: '예원',
+      rating: 5,
       text: '처음 보는 사람들과 재밌는 시간을 보냈습니다..! 잊지 못할 추억 만들어주셔서 감사합니다.',
       photo: {
         src: '/trips-assets/slow-dopamine-review-yewon.jpg',
@@ -56,6 +57,7 @@ export const regroundJejuSecondSeason = {
     },
     {
       author: '연우',
+      rating: 4.9,
       text: '눕는 게 쉼인 줄 알았는데, 다른 쉼도 있다는 걸 직접 경험할 수 있어서 좋았어요.',
       photo: {
         src: '/trips-assets/slow-dopamine-review-yeonwoo.jpg',
@@ -93,12 +95,14 @@ export const regroundJejuSecondSeason = {
       name: '2박 3일 참가비',
       dates: datesShort,
       amount: 179000,
-      originalAmount: 199000,
+      originalAmount: 219000,
     },
   ],
   bookingPoster: {
     src: '/trips-assets/slow-dopamine-2-booking.png',
-    alt: '2기 참가 안내. 2027년 1월 29–31일, 리그라운드 제주, 최대 14명. 일반가 199,000원, 얼리버드 179,000원. 숙박과 아침 식사, 프로그램, 워크스페이스, 로컬 지도 포함.',
+    width: 1122,
+    height: 1402,
+    alt: '2기 참가 안내. 2027년 1월 29–31일, 리그라운드 제주, 최대 14명. 정가 219,000원에서 얼리버드 할인으로 179,000원. 숙박과 아침 식사, 프로그램, 워크스페이스, 로컬 지도 포함.',
   },
   inclusions: [
     '리그라운드 2박 3일 숙박과 아침 식사 2회',

@@ -810,8 +810,9 @@ html[data-trips] #root {
   font-size: 11px;
   line-height: 1.4;
 }
-.nm-price-discount del {
+.nm-price-discount > span {
   color: var(--nm-muted);
+  white-space: nowrap;
 }
 .nm-price-discount small {
   color: #c92f32;
@@ -1029,7 +1030,7 @@ html[data-trips] #root {
   align-items: baseline;
   gap: 0 8px;
 }
-.nm-booking-bar-prices > del {
+.nm-booking-bar-regular-price {
   color: var(--nm-muted);
   font-size: 12px;
   white-space: nowrap;
@@ -1150,9 +1151,18 @@ html[data-trips] #root {
   margin-top: 16px;
 }
 .nm-trip-review figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
   grid-column: 1;
   font-size: 14px;
   line-height: 1.45;
+}
+.nm-review-rating {
+  color: #315b45;
+  font-size: 12px;
+  font-weight: 600;
 }
 .nm-trip-review blockquote {
   grid-column: 1;

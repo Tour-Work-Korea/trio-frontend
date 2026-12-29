@@ -242,9 +242,10 @@ function Detail({trip}) {
     !allOptionsClosed &&
     priceOptions.length === 1;
   const showEarlyBird =
-    directApply &&
+    priceOptions.length === 1 &&
     Number.isFinite(startingPrice) &&
     startingPrice < startingOption.originalAmount;
+  const regularPrice = formatPrice(startingOption.originalAmount);
   const hasOptionalPrograms = trip.classes.length > 0;
   const ended = trip.endDate && Date.now() > Date.parse(trip.endDate);
   useEffect(() => {
@@ -304,6 +305,9 @@ function Detail({trip}) {
                 {priceOptions
                   .map(option => formatPrice(option.amount))
                   .join('–')}
+                {showEarlyBird && (
+                  <small>정가 <del>{regularPrice}</del>에서 얼리버드 할인</small>
+                )}
                 <small>{trip.duration} · 1인 참가비</small>
               </dd>
             </div>
@@ -329,6 +333,11 @@ function Detail({trip}) {
               <figure key={review.photo.src}>
                 <figcaption>
                   <strong>{review.author}</strong>
+                  {Number.isFinite(review.rating) && (
+                    <span className="nm-review-rating">
+                      5점 만점에 {review.rating}점
+                    </span>
+                  )}
                 </figcaption>
                 <blockquote>{review.text}</blockquote>
                 <Photo photo={review.photo} onOpen={setPhoto} />
@@ -424,12 +433,9 @@ function Detail({trip}) {
               {priceOptions.length > 1 && '부터'}
             </strong>
             {showEarlyBird && (
-              <del
-                aria-label={`정가 ${formatPrice(
-                  startingOption.originalAmount,
-                )}`}>
-                {formatPrice(startingOption.originalAmount)}
-              </del>
+              <span className="nm-booking-bar-regular-price">
+                정가 <del>{regularPrice}</del>
+              </span>
             )}
           </div>
         </div>
