@@ -1,3 +1,4 @@
+import withDiscoveryLanguage from '../../withDiscoveryLanguage';
 import {useTranslation} from 'react-i18next';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {
@@ -16,7 +17,7 @@ import {useFocusEffect, useNavigation} from '@react-navigation/native';
 import {BannerAd, BannerAdSize, TestIds} from 'react-native-google-mobile-ads';
 
 import styles from './Home.styles';
-import Banner from './Banner';
+import Banner, {getBannerImageUrl} from './Banner';
 import Guesthouses from './Guesthouses';
 // 오늘의 게하 관련: 나중에 홈 탭 복구할 때 다시 사용
 // import TodayGuesthouses from './TodayGuesthouses';
@@ -41,8 +42,8 @@ import useUserStore from '@stores/userStore';
 import notificationApi from '@utils/api/notificationApi';
 import {subscribeForegroundNotification} from '@utils/notifications';
 import {isNotificationCenterItem} from '../../../../(User)/UserMyPage/NotificationCenter/notificationVisibility';
-import {chatApi, companionEnabled} from '../../../../../features/companion/api';
-import {isCompanionNotification} from '../../../../../features/companion/notificationRouting';
+import {companionEnabled} from '../../../../../features/companion/api';
+import {affectsChatUnreadBadge, createChatUnreadLoader} from '../../../../../features/partyChat/unreadBadge';
 import {formatNumber} from '@utils/localeFormat';
 // import {trimJejuPrefix} from '@utils/formatAddress';
 
@@ -103,16 +104,6 @@ const BUSINESS_INFO_KEYS = [
   'common.representativesLeeHaNeulJeongJaeWon',
 ];
 
-const getBannerImageUrl = item =>
-  item?.url ??
-  item?.adminImageUrl ??
-  item?.imageUrl ??
-  item?.bannerImageUrl ??
-  item?.thumbnailUrl;
-
-const extractNotificationItems = data =>
-  Array.isArray(data?.content) ? data.content : Array.isArray(data) ? data : [];
-
 const HomeMain = () => {
   const {t, i18n} = useTranslation();
   const isEnglish = (i18n.resolvedLanguage || i18n.language || '')
@@ -163,7 +154,7 @@ const HomeMain = () => {
   const tryFetchBanners = useCallback(async () => {
     try {
       const {data} = await adminApi.getAdminBanners();
-      const list = data || [];
+      const list = Array.isArray(data) ? data.filter(getBannerImageUrl) : [];
       setBannerList(list);
       prefetchImageUrls(list.map(getBannerImageUrl), {limit: 3});
     } catch (e) {
@@ -267,17 +258,14 @@ const HomeMain = () => {
       }
 
       setChatUnreadCount(null);
+      const loadChatUnreadCount = createChatUnreadLoader();
 
       const fetchUnreadCount = async () => {
         try {
-          const {data} = await notificationApi.getMyNotifications(0, 100);
+          const {data} = await notificationApi.getUnreadCount();
 
           if (isActive) {
-            setUnreadCount(
-              extractNotificationItems(data).filter(
-                item => isNotificationCenterItem(item) && !item?.isRead,
-              ).length,
-            );
+            setUnreadCount(Number(data) || 0);
           }
         } catch (error) {
           if (isActive) {
@@ -294,21 +282,13 @@ const HomeMain = () => {
         }
 
         try {
-          const {data} = await chatApi.list();
+          const count = await loadChatUnreadCount();
           if (isActive) {
-            setChatUnreadCount(
-              (Array.isArray(data) ? data : []).reduce((total, room) => {
-                const count = Number(room.unreadCount);
-                return (
-                  total +
-                  (Number.isFinite(count) ? Math.max(0, count) : 0)
-                );
-              }, 0),
-            );
+            setChatUnreadCount(count);
           }
         } catch {
           if (isActive) {
-            setChatUnreadCount(0);
+            setChatUnreadCount(previous => previous ?? 0);
           }
         }
       };
@@ -319,14 +299,18 @@ const HomeMain = () => {
         if (isNotificationCenterItem(message?.data)) {
           fetchUnreadCount();
         }
-        if (isCompanionNotification(message?.data)) {
+        if (affectsChatUnreadBadge(message?.data)) {
           fetchChatUnreadCount();
         }
       });
+      const webBadgeRefresh = Platform.OS === 'web' && companionEnabled
+        ? setInterval(fetchChatUnreadCount, 30000)
+        : null;
 
       return () => {
         isActive = false;
         unsubscribe();
+        if (webBadgeRefresh !== null) clearInterval(webBadgeRefresh);
       };
     }, [accessToken]),
   );
@@ -721,11 +705,11 @@ const HomeMain = () => {
             <View style={styles.boxContainer}>
               <ScreenSkeleton layout={styles} section="banner" />
             </View>
-          ) : (
+          ) : bannerList.length > 0 ? (
             <View style={styles.boxContainer}>
               <Banner banners={bannerList} />
             </View>
-          )}
+          ) : null}
 
           {/* 임시 */}
           {isGHLoading ? (
@@ -846,7 +830,7 @@ const HomeMain = () => {
   );
 };
 
-export default HomeMain;
+export default withDiscoveryLanguage(HomeMain);
 
 // 홈 탭/오늘의 게하 관련: 나중에 탭 UI 복구할 때 다시 사용
 // const headerStyles = {

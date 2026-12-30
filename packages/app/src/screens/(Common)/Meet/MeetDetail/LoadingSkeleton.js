@@ -17,11 +17,18 @@ export default function DetailSkeleton() {
             <Line width="80%" height={28} style={localStyles.title} />
           </View>
           <View style={styles.scheduleBar}>
-            <Line width="65%" height={20} />
+            <Line width={18} height={18} />
+            <Line width="34%" height={18} />
           </View>
         </View>
-        <View style={localStyles.tabs}>
-          <Repeat count={4}>{() => <Line width="18%" height={20} />}</Repeat>
+        <View style={[styles.stickyTabs, styles.tabContainer, localStyles.tabs]}>
+          <Repeat count={4}>
+            {() => (
+              <View style={[styles.tabButton, localStyles.tab]}>
+                <Line width="70%" height={18} />
+              </View>
+            )}
+          </Repeat>
         </View>
         <View style={localStyles.body}>
           <Line width="100%" height={240} />
@@ -37,6 +44,7 @@ const localStyles = StyleSheet.create({
   avatar: {borderRadius: 20},
   host: {alignSelf: 'center', marginBottom: 12},
   title: {alignSelf: 'center'},
-  tabs: {flexDirection: 'row', justifyContent: 'space-around', paddingVertical: 16},
+  tabs: {flexDirection: 'row', overflow: 'hidden'},
+  tab: {flexGrow: 1, minWidth: 104},
   body: {padding: 20, gap: 20},
 });

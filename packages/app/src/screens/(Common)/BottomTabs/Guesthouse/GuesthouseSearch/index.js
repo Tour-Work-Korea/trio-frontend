@@ -1,3 +1,5 @@
+import SkeletonLayout, {Line, Repeat} from '@screens/_components/SkeletonLayout';
+import useLocaleStore from '@stores/localeStore';
 import {useTranslation} from 'react-i18next';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {
@@ -129,8 +131,10 @@ const GuesthouseSearch = () => {
   const navigation = useNavigation();
   const route = useRoute();
   // 검색어 입력
+  const language = useLocaleStore(state => state.language);
   const [searchTerm, setSearchTerm] = useState(route.params?.searchText || '');
   // 게하 이름 검색 결과
+  const [searching, setSearching] = useState(false);
   const [guesthouseResults, setGuesthouseResults] = useState([]);
   // 키워드 검색 결과
   const [keywordResults, setKeywordResults] = useState([]);
@@ -157,6 +161,8 @@ const GuesthouseSearch = () => {
   const [filterResultCount] = useState(null);
 
   const resetSearchState = useCallback(() => {
+    searchRequestIdRef.current += 1;
+    setSearching(false);
     setSearchTerm('');
     setGuesthouseResults([]);
     setKeywordResults([]);
@@ -281,8 +287,8 @@ const GuesthouseSearch = () => {
       return;
     }
 
-    const requestId = Date.now();
-    searchRequestIdRef.current = requestId;
+    setSearching(true);
+    const requestId = ++searchRequestIdRef.current;
 
     try {
       const [guesthouseResponse, keywordResponse] = await Promise.all([
@@ -308,11 +314,27 @@ const GuesthouseSearch = () => {
         setKeywordResults([]);
       }
       console.warn('게스트하우스 검색 실패', e);
+    } finally {
+      if (searchRequestIdRef.current === requestId) setSearching(false);
     }
   }, []);
 
+  const previousLanguage = useRef(language);
+  useEffect(() => {
+    if (previousLanguage.current === language) return;
+    previousLanguage.current = language;
+    clearTimeout(searchDebounceRef.current);
+    searchRequestIdRef.current += 1;
+    setGuesthouseResults([]);
+    setKeywordResults([]);
+    if (searchTerm.trim()) fetchSearchResults(searchTerm);
+    else setSearching(false);
+  }, [language, searchTerm, fetchSearchResults]);
+
   const handleChangeSearchTerm = text => {
+    searchRequestIdRef.current += 1;
     setSearchTerm(text);
+    setSearching(Boolean(text.trim()));
 
     if (searchDebounceRef.current) {
       clearTimeout(searchDebounceRef.current);
@@ -411,10 +433,11 @@ const GuesthouseSearch = () => {
       };
 
       const {data} = await userGuesthouseApi.getGuesthouseFilterCount(params);
+      if (language !== useLocaleStore.getState().language) return null;
       const count = Number(data?.count ?? 0);
       return count;
     },
-    [adultCount, childCount, getSearchDates],
+    [adultCount, childCount, getSearchDates, language],
   );
 
   // 검색어 입력시
@@ -610,6 +633,22 @@ const GuesthouseSearch = () => {
             </View> */}
             {renderRecentSearchHistory()}
           </>
+        ) : searching ? (
+          <SkeletonLayout style={[styles.searchResultContainer, {flex: 0}]}>
+            <View style={styles.searchResultSection}>
+              <Repeat count={3}>
+                {() => (
+                  <View style={styles.searchResultRow}>
+                    <Line width={32} height={32} style={{borderRadius: 16}} />
+                    <View style={{flex: 1, gap: 4}}>
+                      <Line width="45%" height={14} />
+                      <Line width="70%" height={12} />
+                    </View>
+                  </View>
+                )}
+              </Repeat>
+            </View>
+          </SkeletonLayout>
         ) : (
           // 검색어 입력 후
           renderSearchResults()

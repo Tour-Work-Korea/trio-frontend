@@ -1,4 +1,5 @@
 import {formatCurrency, formatNumber} from '@utils/localeFormat';
+import {getBackendErrorMessage} from '@utils/localizedError';
 import SkeletonLayout, {Line} from '@screens/_components/SkeletonLayout';
 import {SkeletonPulse, SkeletonBlock} from '@screens/_components/ContentSkeleton';
 import PaymentChannelSelector from '../../PaymentChannelSelector';
@@ -108,7 +109,6 @@ const MeetReservation = () => {
     applicationType: routeApplicationType,
     scheduleType: routeScheduleType,
     partyDateOptions: routePartyDateOptions,
-    amount: routeAmount,
     thumbnailUrl: routeThumbnailUrl,
     partyAnnouncements,
     selectedCoupon,
@@ -302,6 +302,45 @@ const MeetReservation = () => {
   }, [dateOptions, partyId]);
 
   const selectedDateOption = dateOptions[selectedDateIndex] ?? dateOptions[0];
+  const reservationPartyId = selectedDateOption?.partyId ?? partyId;
+  const [roundPricing, setRoundPricing] = useState(null);
+  const [pricingRetry, setPricingRetry] = useState(0);
+  const usesInitialPricing = String(reservationPartyId) === String(partyId);
+  const currentRoundPricing =
+    roundPricing?.partyId === reservationPartyId &&
+    roundPricing?.retry === pricingRetry
+      ? roundPricing
+      : null;
+  const pricingInfo = usesInitialPricing ? reservationInfo : currentRoundPricing?.data;
+  const pricingError = usesInitialPricing ? null : currentRoundPricing?.error;
+
+  useEffect(() => {
+    if (!reservationPartyId || usesInitialPricing) {
+      return;
+    }
+
+    let active = true;
+    userMeetApi.joinParty(reservationPartyId).then(
+      ({data}) => {
+        if (active) {
+          setRoundPricing({partyId: reservationPartyId, retry: pricingRetry, data});
+        }
+      },
+      error => {
+        if (active) {
+          setRoundPricing({
+            partyId: reservationPartyId,
+            retry: pricingRetry,
+            error: getBackendErrorMessage(error) ||
+              t('meet.failedToLoadActivityParticipationInformation'),
+          });
+        }
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [pricingRetry, reservationPartyId, t, usesInitialPricing]);
   const applicationType =
     reservationInfo?.applicationType ?? routeApplicationType ?? 'SAME_DAY';
   const scheduleType =
@@ -333,22 +372,22 @@ const MeetReservation = () => {
   const name = reservationInfo?.name;
   const phone = reservationInfo?.phoneNumber;
   const isReservationGuest =
-    reservationInfo?.guest ?? reservationInfo?.isGuest ?? false;
+    pricingInfo?.guest ?? pricingInfo?.isGuest ?? false;
   const priceOptions = useMemo(
     () =>
-      Array.isArray(reservationInfo?.priceOptions)
-        ? [...reservationInfo.priceOptions].sort(
+      Array.isArray(pricingInfo?.priceOptions)
+        ? [...pricingInfo.priceOptions].sort(
             (a, b) =>
               Number(a?.displayOrder ?? 0) - Number(b?.displayOrder ?? 0),
           )
         : [],
-    [reservationInfo?.priceOptions],
+    [pricingInfo?.priceOptions],
   );
   const selectedPriceOption = priceOptions.find(
     option => String(option?.id) === String(selectedPriceOptionId),
   );
   const reservationAmount = Number(
-    selectedPriceOption?.amount ?? reservationInfo?.amount ?? routeAmount ?? 0,
+    selectedPriceOption?.amount ?? pricingInfo?.amount ?? 0,
   );
 
   useEffect(() => {
@@ -519,7 +558,12 @@ const MeetReservation = () => {
 
   // 예약 생성
   const handleCreateReservation = async () => {
-    if (isSubmittingRef.current || !partyId || !reservationInfo) {
+    if (
+      isSubmittingRef.current ||
+      !reservationPartyId ||
+      !pricingInfo ||
+      (priceOptions.length > 0 && !selectedPriceOption)
+    ) {
       return;
     }
 
@@ -536,7 +580,6 @@ const MeetReservation = () => {
           ? prepareWebPaymentWindow()
           : {name: null, windowRef: null};
       paymentWindowRef = preparedPaymentWindow.windowRef;
-      const reservationPartyId = selectedDateOption?.partyId ?? partyId;
       const {data} = await api.post(
         `/payments/toss/reservation/party/${reservationPartyId}`,
         {
@@ -555,7 +598,7 @@ const MeetReservation = () => {
       const reservationId =
         typeof data === 'number'
           ? data
-          : data?.id ?? data?.reservationId ?? Number.NaN;
+          : data?.reservationId ?? data?.id ?? Number.NaN;
 
       if (!reservationId) {
         throw new Error(t('meet.thereIsNoReservationId'));
@@ -591,7 +634,7 @@ const MeetReservation = () => {
     } catch (e) {
       paymentWindowRef?.close();
       console.log('createPartyReservation error', e);
-      const message = e?.response?.data?.message;
+      const message = getBackendErrorMessage(e);
       const normalizedMessage =
         typeof message === 'string'
           ? message.trim().replace(/[.!。]+$/, '').trim()
@@ -667,6 +710,10 @@ const MeetReservation = () => {
   };
 
   const handleSelectDate = index => {
+    if (String(dateOptions[index]?.partyId ?? partyId) !== String(reservationPartyId)) {
+      setRoundPricing(null);
+      setSelectedPriceOptionId(null);
+    }
     setSelectedDateIndex(index);
     setIsDateDropdownOpen(false);
   };
@@ -881,6 +928,21 @@ const MeetReservation = () => {
           </>
         )}
 
+        {!pricingInfo && (
+          <View style={styles.section}>
+            {pricingError ? (
+              <>
+                <Text>{pricingError}</Text>
+                <TouchableOpacity onPress={() => setPricingRetry(value => value + 1)}>
+                  <Text>{t('common.retry')}</Text>
+                </TouchableOpacity>
+              </>
+            ) : (
+              <Line width="100%" height={48} />
+            )}
+          </View>
+        )}
+
         {priceOptions.length > 0 && (
           <>
             <View style={styles.section}>
@@ -995,7 +1057,7 @@ const MeetReservation = () => {
               {t('common.totalPaymentAmount')}
             </Text>
             <Text style={[FONTS.fs_18_semibold, {flexShrink: 1, marginLeft: 'auto'}]}>
-              {formatCurrency(reservationAmount)}
+              {pricingInfo ? formatCurrency(reservationAmount) : null}
             </Text>
           </View>
         </View>
@@ -1058,6 +1120,7 @@ const MeetReservation = () => {
               : t('common.apply_15e2a7')}
             disabled={
               isSubmitting ||
+              !pricingInfo ||
               !isAllRequiredAgreed ||
               !canApplySelectedDate ||
               (priceOptions.length > 0 && !selectedPriceOption)

@@ -18,6 +18,11 @@ import {
   isNotificationForOpenChatRoom,
   companionNotificationValue,
 } from '../features/companion/notificationRouting';
+import {
+  chatNotificationType,
+  isActivePartyRoom,
+  isPartyChatMessageType,
+} from '../features/partyChat/messageNotifications';
 import {navigationRef} from '@utils/navigationService';
 import {
   openNotificationTarget,
@@ -27,6 +32,9 @@ import {
 const AUTO_HIDE_MS = 4500;
 
 const normalizeType = data => {
+  if (isPartyChatMessageType(chatNotificationType(data))) {
+    return 'partyChat';
+  }
   if (isCompanionNotification(data)) {
     return 'companion';
   }
@@ -106,7 +114,9 @@ const BannerMeta = ({type, status}) => {
   const isCancelled = status === 'cancelled';
 
   const label =
-    type === 'companion'
+    type === 'partyChat'
+      ? t('partyChat.title')
+      : type === 'companion'
       ? t('companion.title')
       : isNotice
       ? t('notification.notice')
@@ -130,7 +140,9 @@ const BannerMeta = ({type, status}) => {
 const BannerIcon = ({type, rawType, status}) => {
   const isCancelled = status === 'cancelled';
   const Icon =
-    type === 'companion'
+    type === 'partyChat'
+      ? ChatIcon
+      : type === 'companion'
       ? rawType === 'COMPANION_CHAT_NOTICE'
         ? NoticeIcon
         : ChatIcon
@@ -183,11 +195,13 @@ export default function InAppNotificationBanner() {
 
   useEffect(() => {
     const unsubscribe = subscribeForegroundNotification(remoteMessage => {
+      const data = remoteMessage?.data;
+      const type = chatNotificationType(data);
+      const roomId = companionNotificationValue(data, 'roomId');
       if (
-        isNotificationForOpenChatRoom(
-          remoteMessage?.data,
-          navigationRef.getCurrentRoute(),
-        )
+        (isPartyChatMessageType(type) && isActivePartyRoom(roomId)) ||
+        (!isPartyChatMessageType(type) &&
+          isNotificationForOpenChatRoom(data, navigationRef.getCurrentRoute()))
       ) {
         return;
       }

@@ -1,3 +1,4 @@
+import useLocaleStore from '@stores/localeStore';
 import i18n from '@trio/app/src/i18n';
 import {useTranslation} from 'react-i18next';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
@@ -158,6 +159,7 @@ const pushGuesthouseWebPath = path => {
 };
 
 const GuesthouseList = () => {
+  const language = useLocaleStore(state => state.language);
   const {t} = useTranslation();
   const navigation = useNavigation();
   const route = useRoute();
@@ -409,7 +411,10 @@ const GuesthouseList = () => {
         ...getGuesthouseFilterApiParams(filters),
       };
       const {data} = await userGuesthouseApi.getGuesthouseFilterCount(params);
-      if (requestId !== countRequestRef.current) {
+      if (
+        requestId !== countRequestRef.current ||
+        language !== useLocaleStore.getState().language
+      ) {
         return null;
       }
       return Number(data?.count ?? 0);
@@ -419,6 +424,7 @@ const GuesthouseList = () => {
       checkIn,
       checkOut,
       childCount,
+      language,
       region,
       isMapView,
       mapViewport,
@@ -512,7 +518,7 @@ const GuesthouseList = () => {
     return () => {
       listRequestRef.current += 1;
     };
-  }, [fetchGuesthouses, isMapView, resetListState]);
+  }, [fetchGuesthouses, isMapView, resetListState, language]);
 
   useEffect(() => {
     if (!isMapView && page > 0) {

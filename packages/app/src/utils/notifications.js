@@ -1,4 +1,5 @@
 import i18n from '@trio/app/src/i18n';
+import {Linking, Platform} from 'react-native';
 import {navigate} from '@utils/navigationService';
 import {showErrorModal} from '@utils/loginModalHub';
 import useUserStore from '@stores/userStore';
@@ -7,6 +8,8 @@ import communityApi from '@utils/api/communityApi';
 import notificationApi from '@utils/api/notificationApi';
 import Toast from 'react-native-toast-message';
 import {chatGeneration} from '../features/companion/chatAuth';
+import {isPartyChatMessageType} from '../features/partyChat/messageNotifications';
+import {isPartyChatId, isPartyChatNotification} from '../features/partyChat/api';
 import {
   companionLinkTarget,
   isCompanionNotification,
@@ -58,9 +61,11 @@ export const publishForegroundNotification = remoteMessage => {
 };
 
 export const isUserNotification = notification => {
-  const type = String(notification?.type || '').toUpperCase();
+  const type = String(normalizeNotification(notification).type || '').toUpperCase();
   return (
-    USER_NOTIFICATION_TYPES.has(type) || isCompanionNotification(notification)
+    USER_NOTIFICATION_TYPES.has(type) ||
+    isPartyChatNotification(type) ||
+    isCompanionNotification(notification)
   );
 };
 
@@ -231,6 +236,11 @@ const showLoginRequiredModal = (
 const openDeeplinkTarget = (url, navigation) => {
   const {parts, searchParams} = parseDeeplink(url);
 
+  if (parts[0] === 'guesthouse' && /^\d+$/.test(parts[1] ?? '')) {
+    navigateTo(navigation, 'GuesthouseDetail', {id: parts[1], isFromDeeplink: true});
+    return true;
+  }
+
   if (
     parts[0] === 'reservation' &&
     parts[1] === 'guesthouse' &&
@@ -268,6 +278,7 @@ const openDeeplinkTarget = (url, navigation) => {
       navigateTo(navigation, 'MeetPaymentReceipt', {
         reservationId,
         isFromDeeplink: true,
+        partyId: getQueryParam(searchParams, ['partyId']) ?? undefined,
       });
       return true;
     }
@@ -331,6 +342,63 @@ const openDeeplinkTarget = (url, navigation) => {
   return false;
 };
 
+const openBroadcastUrl = async (value, navigation) => {
+  const url = typeof value === 'string' ? value.trim() : '';
+  try {
+    if (!url || url.length > 2048 || /[\s\\\u0000-\u001f\u007f]/.test(url)) {
+      throw new Error('Invalid notification URL');
+    }
+
+    const universalLink = url.match(
+      /^https:\/\/ddakji\.kr\/(guesthouses|contents)\/(\d+)\/?(?:[?#].*)?$/i,
+    );
+    if (universalLink) {
+      const [, section, id] = universalLink;
+      const kind = section.toLowerCase() === 'contents' ? 'party' : 'guesthouse';
+      openDeeplinkTarget(`${kind}/${id}`, navigation);
+      return;
+    }
+
+    const isAppLink = /^ddakji:\/\//i.test(url);
+    const isRelativeLink = !/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(url);
+    if (isAppLink || isRelativeLink) {
+      const internalUrl = url
+        .split('#')[0]
+        .replace(
+          /^\/?(guesthouses|contents)\/(\d+)\/?(?=\?|$)/,
+          (_, section, id) =>
+            section === 'contents' ? `party/${id}` : `guesthouse/${id}`,
+        );
+      if (openDeeplinkTarget(internalUrl, navigation)) {
+        return;
+      }
+      const companionTarget = companionLinkTarget(internalUrl);
+      if (companionTarget) {
+        await openNotificationTarget(companionTarget, navigation, {detailRead: true});
+        return;
+      }
+    }
+
+    // React Native's URL implementation does not expose host or credentials.
+    const authority = url.match(/^https?:\/\/([^/?#]+)(?:[/?#]|$)/i)?.[1];
+    const host = authority?.match(
+      /^(?:[a-z\d\u0080-\uffff](?:[a-z\d.\u0080-\uffff-]*[a-z\d.\u0080-\uffff])?|\[[a-f\d:.]+\])(?::(\d{1,5}))?$/i,
+    );
+    if (!host || (host[1] && Number(host[1]) > 65535)) {
+      throw new Error('Invalid notification URL host');
+    }
+
+    if (Platform.OS === 'web') {
+      window.location.assign(url);
+    } else {
+      await Linking.openURL(url);
+    }
+  } catch {
+    navigateTo(navigation, 'NotificationCenter');
+    Toast.show({type: 'error', text1: i18n.t('common.iCanTOpenTheLink')});
+  }
+};
+
 export const openNotificationTarget = async (
   notification,
   navigation,
@@ -338,14 +406,41 @@ export const openNotificationTarget = async (
 ) => {
   const account = chatGeneration();
   notification = normalizeNotification(notification);
-  // The notification center already resolves details before routing. Push taps
-  // must do the same before choosing a type, including ID-only payloads.
-  if (!detailRead) {
+  const pushType = String(
+    getNestedFirstValue(notification, ['type', 'targetType', 'notificationType', 'eventType']) || '',
+  ).toUpperCase();
+  // Message push payloads already identify the room and can outlive inbox records.
+  if (!detailRead && !isPartyChatMessageType(pushType)) {
     notification = await fetchNotificationDetail(notification);
     if (account !== chatGeneration()) {
       return;
     }
   }
+  const initialType = String(
+    getNestedFirstValue(notification, ['type', 'targetType', 'notificationType', 'eventType']) || '',
+  ).toUpperCase();
+  if (isPartyChatNotification(initialType)) {
+    const {partyId, roomId} = notification;
+    if (isPartyChatId(partyId)) {
+      navigateTo(navigation, 'PartyChat', {
+        partyId: String(partyId),
+        ...(isPartyChatMessageType(initialType) && isPartyChatId(roomId)
+          ? {roomId: String(roomId)}
+          : {}),
+      });
+    } else {
+      navigateTo(navigation, 'CompanionInbox');
+    }
+    return;
+  }
+  if (
+    (initialType === 'ALL_EVENT' || initialType === 'ALL_NOTICE') &&
+    notification.url != null
+  ) {
+    await openBroadcastUrl(notification.url, navigation);
+    return;
+  }
+
   const chatLink = companionLinkTarget(
     notification?.deeplink ||
       notification?.deepLink ||
@@ -366,9 +461,6 @@ export const openNotificationTarget = async (
     }
     return;
   }
-  const initialType = String(
-    getNestedFirstValue(notification, ['type', 'targetType']) || '',
-  ).toUpperCase();
   const deeplink =
     notification?.deeplink ||
     notification?.deepLink ||
@@ -390,6 +482,8 @@ export const openNotificationTarget = async (
   const reservationId = getNestedFirstValue(targetNotification, ['reservationId']);
   const guesthouseId = getNestedFirstValue(targetNotification, ['guesthouseId']);
   const partyId = getNestedFirstValue(targetNotification, ['partyId']);
+  const templateId = getNestedFirstValue(targetNotification, ['templateId']);
+  const reviewId = getNestedFirstValue(targetNotification, ['reviewId']);
   const communityPostId = getNestedFirstValue(targetNotification, [
     'postId',
     'communityPostId',
@@ -473,7 +567,10 @@ export const openNotificationTarget = async (
         console.log('파티 예약 상태 확인 실패', e);
       }
 
-      navigateTo(navigation, 'MeetPaymentReceipt', {reservationId});
+      navigateTo(navigation, 'MeetPaymentReceipt', {
+        reservationId,
+        ...(partyId ? {partyId} : {}),
+      });
       return;
     }
 
@@ -492,10 +589,21 @@ export const openNotificationTarget = async (
 
   if (
     type === 'REVIEW_COMMENT_NEW' ||
-    type === 'REVIEW_SUB_COMMENT_NEW' ||
-    type === 'GUESTHOUSE_REVIEW_REMINDER'
+    type === 'REVIEW_SUB_COMMENT_NEW'
   ) {
-    navigateTo(navigation, 'UserGuesthouseReview');
+    navigateTo(navigation, 'UserGuesthouseReview', {
+      reviewType: partyId || templateId ? 'party' : 'guesthouse',
+      activeTab: 'written',
+      ...(reviewId ? {reviewId} : {}),
+    });
+    return;
+  }
+
+  if (type === 'GUESTHOUSE_REVIEW_REMINDER') {
+    navigateTo(navigation, 'UserGuesthouseReview', {
+      reviewType: 'guesthouse',
+      activeTab: 'write',
+    });
     return;
   }
 

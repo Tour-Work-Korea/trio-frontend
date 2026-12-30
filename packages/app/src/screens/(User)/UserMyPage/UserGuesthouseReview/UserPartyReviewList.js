@@ -1,5 +1,5 @@
 import {useTranslation} from 'react-i18next';
-import React, {useCallback, useState} from 'react';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {
   Alert,
   FlatList,
@@ -29,10 +29,11 @@ const getDisplayRating = rating => {
   return Number.isFinite(ratingNumber) ? ratingNumber.toFixed(1) : '0.0';
 };
 
-const UserPartyReviewList = () => {
+const UserPartyReviewList = ({targetReviewId}) => {
   const {t} = useTranslation();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
+  const listRef = useRef(null);
 
   const fetchReviews = useCallback(async () => {
     try {
@@ -52,6 +53,21 @@ const UserPartyReviewList = () => {
       fetchReviews();
     }, [fetchReviews]),
   );
+
+  useEffect(() => {
+    if (!targetReviewId || items.length === 0) {
+      return;
+    }
+
+    const targetIndex = items.findIndex(
+      item => String(item.review?.reviewId) === String(targetReviewId),
+    );
+    if (targetIndex >= 0) {
+      requestAnimationFrame(() => {
+        listRef.current?.scrollToIndex({index: targetIndex, animated: true});
+      });
+    }
+  }, [items, targetReviewId]);
 
   const handleDelete = useCallback(
     reviewId => {
@@ -104,7 +120,14 @@ const UserPartyReviewList = () => {
 
   return (
     <FlatList
+      ref={listRef}
       data={items}
+      onScrollToIndexFailed={({index, averageItemLength}) => {
+        listRef.current?.scrollToOffset({
+          offset: Math.max(0, index * averageItemLength),
+          animated: true,
+        });
+      }}
       keyExtractor={item => String(item.review.reviewId)}
       contentContainerStyle={styles.listContent}
       renderItem={({item, index}) => {
@@ -149,7 +172,9 @@ const UserPartyReviewList = () => {
               </View>
             </View>
 
-            {(Boolean(review.reviewDetail?.trim()) || images.length > 0) && (
+            {(Boolean(review.reviewDetail?.trim()) ||
+              images.length > 0 ||
+              review.replies?.length > 0) && (
               <View style={styles.reviewBox}>
                 {Boolean(review.reviewDetail?.trim()) && (
                   <Text style={[FONTS.fs_14_regular, styles.reviewText]}>
@@ -170,6 +195,16 @@ const UserPartyReviewList = () => {
                       />
                     ))}
                   </ScrollView>
+                )}
+                {review.replies?.length > 0 && (
+                  <View style={styles.ownerReplyBox}>
+                    <Text style={[FONTS.fs_12_medium, styles.ownerReplyLabel]}>
+                      {t('common.aWordFromTheBoss')}
+                    </Text>
+                    <Text style={[FONTS.fs_14_regular, styles.ownerReplyText]}>
+                      {review.replies[0]}
+                    </Text>
+                  </View>
                 )}
               </View>
             )}
@@ -242,6 +277,19 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 4,
+  },
+  ownerReplyBox: {
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.grayscale_200,
+    gap: 4,
+  },
+  ownerReplyLabel: {
+    color: COLORS.grayscale_400,
+  },
+  ownerReplyText: {
+    color: COLORS.grayscale_800,
   },
   divider: {
     marginVertical: 16,

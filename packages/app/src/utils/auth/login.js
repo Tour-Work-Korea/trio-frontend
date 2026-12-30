@@ -27,6 +27,7 @@ const REFRESH_KEY = 'refresh-token';
 // Shared by the main session and chat; no credentials are persisted here.
 let sessionGeneration = 0;
 let webRefreshPromise = null;
+let nativeRefreshPromise = null;
 let webLogoutPromise = null;
 const sessionListeners = new Set();
 export const getSessionGeneration = () => sessionGeneration;
@@ -371,7 +372,19 @@ export const tryKakaoLogin = async (accessCode, userRole) => {
 
 export const tryRefresh = ({silent = false} = {}) => {
   if (Platform.OS !== 'web') {
-    return refreshNative({silent});
+    if (nativeRefreshPromise) {
+      return nativeRefreshPromise;
+    }
+    const pending = refreshNative({silent});
+    nativeRefreshPromise = pending;
+    pending
+      .finally(() => {
+        if (nativeRefreshPromise === pending) {
+          nativeRefreshPromise = null;
+        }
+      })
+      .catch(() => {});
+    return pending;
   }
   if (webLogoutPromise) {
     return Promise.resolve(false);
@@ -421,8 +434,10 @@ export const tryRefresh = ({silent = false} = {}) => {
 
 const refreshNative = async ({silent = false} = {}) => {
   log.info('🔄 tryRefresh: start');
+  const generation = sessionGeneration;
+  let storedRefresh = null;
   try {
-    const storedRefresh = await EncryptedStorage.getItem(REFRESH_KEY);
+    storedRefresh = await EncryptedStorage.getItem(REFRESH_KEY);
     if (!storedRefresh) {
       log.warn('🔄 tryRefresh: no refresh token');
       await clearAuthSession({silent});
@@ -438,6 +453,15 @@ const refreshNative = async ({silent = false} = {}) => {
       return false;
     }
 
+    const currentRefresh = await EncryptedStorage.getItem(REFRESH_KEY);
+    if (
+      generation !== sessionGeneration ||
+      currentRefresh !== storedRefresh
+    ) {
+      log.info('🔄 tryRefresh: session changed while refreshing');
+      return false;
+    }
+
     if (refreshTokenUpdated) {
       await EncryptedStorage.setItem(REFRESH_KEY, refreshTokenUpdated);
       log.info('🔄 tryRefresh: refreshToken rotated');
@@ -448,7 +472,15 @@ const refreshNative = async ({silent = false} = {}) => {
   } catch (error) {
     log.warn('❌ tryRefresh failed:', error?.response?.status, error?.message);
     if (error?.response?.status === 401) {
-      await clearAuthSession({silent});
+      const currentRefresh = await EncryptedStorage.getItem(REFRESH_KEY);
+      if (
+        generation === sessionGeneration &&
+        currentRefresh === storedRefresh
+      ) {
+        await clearAuthSession({silent});
+      } else {
+        log.info('🔄 tryRefresh: ignored stale 401 for replaced session');
+      }
     }
     return false;
   }

@@ -1,6 +1,6 @@
 import {Trans, useTranslation} from 'react-i18next';
 import React from 'react';
-import {View, Text, StyleSheet} from 'react-native';
+import {Platform, View, Text, StyleSheet} from 'react-native';
 import {useNavigation, useRoute} from '@react-navigation/native';
 import dayjs from 'dayjs';
 import 'dayjs/locale/ko';
@@ -8,7 +8,7 @@ import 'dayjs/locale/ko';
 import {FONTS} from '@constants/fonts';
 import {COLORS} from '@constants/colors';
 import ButtonScarlet from '@components/ButtonScarlet';
-import AppImage from '@components/AppImage';
+import ContentImage from '@screens/_components/ContentImage';
 
 import Logo from '@assets/images/meet_reservation_success.svg';
 
@@ -74,7 +74,7 @@ const MeetPaymentSuccess = () => {
       <View style={styles.bottomRow}>
         <View style={styles.infoCard}>
           {eventThumbnailSource ? (
-            <AppImage
+            <ContentImage
               source={eventThumbnailSource}
               style={styles.thumbnail}
               resizeMode="cover"
@@ -83,7 +83,10 @@ const MeetPaymentSuccess = () => {
             <View style={styles.thumbnailPlaceholder} />
           )}
           <View style={styles.infoText}>
-            <Text style={[FONTS.fs_16_medium, styles.titleText]}>
+            <Text
+              numberOfLines={2}
+              ellipsizeMode="tail"
+              style={[FONTS.fs_16_medium, styles.titleText]}>
               {partyTitle || t('common.activity')}
             </Text>
             <Text style={[FONTS.fs_12_medium, styles.timeText]}>
@@ -143,19 +146,24 @@ const styles = StyleSheet.create({
   thumbnail: {
     width: 64,
     height: 64,
+    flexShrink: 0,
     borderRadius: 4,
   },
   thumbnailPlaceholder: {
     width: 64,
     height: 64,
+    flexShrink: 0,
     borderRadius: 4,
     backgroundColor: COLORS.grayscale_200,
   },
   infoText: {
+    flex: 1,
+    minWidth: 0,
     marginLeft: 12,
   },
   titleText: {
     color: COLORS.grayscale_900,
+    ...Platform.select({web: {overflowWrap: 'anywhere'}}),
   },
   timeText: {
     color: COLORS.grayscale_700,

@@ -1,3 +1,4 @@
+import useLocaleStore from '@stores/localeStore';
 import i18n from '@trio/app/src/i18n';
 import {useTranslation} from 'react-i18next';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
@@ -72,6 +73,7 @@ const WEB_CARD_DRAG_THRESHOLD_PX = 2;
 const MAP_FETCH_CACHE_TTL_MS = 60 * 1000;
 const IOS_MAP_CACHE_LIMIT = 12;
 const IOS_CLUSTER_LIST_MAX_HEIGHT = 180;
+const EMPTY_FILTER_PARAMS = {};
 const activeMapFetchPromises = new Map();
 const completedMapFetchResults = new Map();
 const WEB_INITIAL_FIT_PADDING = {
@@ -137,6 +139,7 @@ const formatBoundValue = value =>
   Number.isFinite(Number(value)) ? Number(value).toFixed(5) : '';
 
 const getMapFetchKey = ({
+  language,
   bounds,
   checkIn,
   checkOut,
@@ -155,6 +158,7 @@ const getMapFetchKey = ({
     .sort(([a], [b]) => a.localeCompare(b));
 
   return JSON.stringify({
+    language,
     checkIn,
     checkOut,
     guestCount,
@@ -643,12 +647,13 @@ const GuesthouseListMap = ({
   serviceRegionBounds,
   onBoundsChange,
   sortBy = 'RECOMMEND',
-  filterParams = {},
+  filterParams = EMPTY_FILTER_PARAMS,
   resetKey,
   onPressListToggle,
 }) => {
   const {t} = useTranslation();
   const navigation = useNavigation();
+  const language = useLocaleStore(state => state.language);
   const lastCenteredGuesthouseIdRef = useRef(null);
   const mapRequestRef = useRef(0);
   const awaitingRegionCameraRef = useRef(false);
@@ -921,7 +926,7 @@ const GuesthouseListMap = ({
     setMapGuesthouses([]);
     setHasFetchedMapGuesthouses(false);
     setShouldRenderMarkers(false);
-  }, [checkIn, checkOut, guestCount, filterParams, serviceRegion, sortBy]);
+  }, [language, checkIn, checkOut, guestCount, filterParams, serviceRegion, sortBy]);
 
   useEffect(() => {
     if (!resetKey) {
@@ -962,11 +967,17 @@ const GuesthouseListMap = ({
 
   const fetchMapGuesthouses = useCallback(
     async bounds => {
-      if (!checkIn || !checkOut || !bounds) {
+      if (
+        !checkIn ||
+        !checkOut ||
+        !bounds ||
+        language !== useLocaleStore.getState().language
+      ) {
         return;
       }
 
       const fetchKey = getMapFetchKey({
+        language,
         bounds,
         checkIn,
         checkOut,
@@ -1022,6 +1033,7 @@ const GuesthouseListMap = ({
 
             if (
               Platform.OS === 'web' &&
+              language === useLocaleStore.getState().language &&
               nextGuesthouses.filter(hasValidGuesthouseCoordinate).length === 0
             ) {
               const fallbackResponse =
@@ -1050,6 +1062,7 @@ const GuesthouseListMap = ({
 
         const nextGuesthouses = await fetchPromise;
 
+        if (language !== useLocaleStore.getState().language) return;
         storeMapFetchResult(fetchKey, nextGuesthouses);
 
         if (requestId !== mapRequestRef.current) {
@@ -1073,7 +1086,7 @@ const GuesthouseListMap = ({
         }
       }
     },
-    [checkIn, checkOut, filterParams, guestCount, serviceRegion, sortBy],
+    [language, checkIn, checkOut, filterParams, guestCount, serviceRegion, sortBy],
   );
 
   useEffect(() => {

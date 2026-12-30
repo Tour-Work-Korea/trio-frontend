@@ -1,3 +1,4 @@
+import useLocaleStore from '@stores/localeStore';
 import i18n from '@trio/app/src/i18n';
 import {useTranslation} from 'react-i18next';
 import React, {useCallback, useState} from 'react';
@@ -40,8 +41,10 @@ const formatValidUntil = coupon => {
 
 const MyCouponReceive = () => {
   const {t} = useTranslation();
+  const language = useLocaleStore(state => state.language);
   const [coupons, setCoupons] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadedLanguage, setLoadedLanguage] = useState(null);
   const [issuingCouponId, setIssuingCouponId] = useState(null);
   const [alertState, setAlertState] = useState({
     visible: false,
@@ -59,7 +62,7 @@ const MyCouponReceive = () => {
     });
   }, []);
 
-  const fetchAvailableCoupons = useCallback(async isActive => {
+  const fetchAvailableCoupons = useCallback(async (isActive, requestedLanguage) => {
     try {
       setLoading(true);
       const response = await userMyApi.getAvailableCoupons();
@@ -80,6 +83,7 @@ const MyCouponReceive = () => {
       }
     } finally {
       if (isActive()) {
+        setLoadedLanguage(requestedLanguage);
         setLoading(false);
       }
     }
@@ -88,12 +92,12 @@ const MyCouponReceive = () => {
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      fetchAvailableCoupons(() => active);
+      fetchAvailableCoupons(() => active, language);
 
       return () => {
         active = false;
       };
-    }, [fetchAvailableCoupons]),
+    }, [fetchAvailableCoupons, language]),
   );
 
   const handleIssueCoupon = async coupon => {
@@ -123,7 +127,7 @@ const MyCouponReceive = () => {
     }
   };
 
-  if (loading) {
+  if (loading || loadedLanguage !== language) {
     return <ScreenSkeleton layout={styles} title={t('common.loadingCoupons')} />;
   }
 

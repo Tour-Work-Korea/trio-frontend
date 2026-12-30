@@ -1,3 +1,4 @@
+import useLocaleStore from '@stores/localeStore';
 import {getSharedDetailUrl} from '@screens/_components/sharedDetailLink';
 import {API_BASE_URL} from '@env';
 import ButtonWhite from '@components/ButtonWhite';
@@ -42,9 +43,10 @@ import {openWebLink} from '@utils/openWebLink';
 import {getPartyGuesthouseId} from '@utils/partyGuesthouse';
 import {partyDetailDeeplink} from '@utils/deeplinkGenerator';
 import {openAppOrStoreFromWeb} from '@utils/webOpenApp';
-import useSwipeTabs from '@hooks/useSwipeTabs';
 import ImageModal from '@components/modals/ImageModal';
+import useSectionScrollTabs from '@hooks/useSectionScrollTabs';
 import PartyReview from './PartyReview';
+import RichIntroContent, {getIntroContentMode} from './RichIntroContent';
 import {replaceWebPath} from '@web/navigation';
 import {WEB_ROUTES} from '@web/routes';
 
@@ -253,8 +255,10 @@ const MeetDetail = () => {
     navigation.navigate('MainTabs', {screen: '홈'});
   }, [navigation]);
 
+  const language = useLocaleStore(state => state.language);
+  const detailKey = `${language}:${partyId}`;
   const [detail, setDetail] = useState(null);
-  const [loadedPartyId, setLoadedPartyId] = useState(null);
+  const [loadedDetailKey, setLoadedDetailKey] = useState(null);
   const [detailLoadFailed, setDetailLoadFailed] = useState(false);
   const [liked, setLiked] = useState(false);
   const [detailRetry, setDetailRetry] = useState(0);
@@ -306,70 +310,7 @@ const MeetDetail = () => {
     [measureImageSource],
   );
 
-  const [renderedTabs, setRenderedTabs] = useState(
-    () => new Set([TABS[0].key]),
-  );
-  const tabMenuRef = useRef(null);
-  const [tabMenuWidth, setTabMenuWidth] = useState(0);
-  const {
-    pagerRef,
-    activeKey,
-    activeIndex,
-    isActive,
-    onTabPress,
-    pageWidth,
-    swipeEnabled,
-    onPagerLayout,
-    onScroll,
-    onScrollEndDrag,
-    onMomentumScrollEnd,
-    webSwipeHandlers,
-  } = useSwipeTabs({
-    tabs: TABS,
-    initialKey: 'intro',
-  });
-
-  const tabButtonWidth = tabMenuWidth > 0 ? tabMenuWidth / TABS.length : 90;
-  const tabButtonStyle = useMemo(
-    () => [styles.tabButton, {width: tabButtonWidth}],
-    [tabButtonWidth],
-  );
-  const handleTabMenuLayout = useCallback(event => {
-    const width = Number(event?.nativeEvent?.layout?.width ?? 0);
-    if (width > 0) {
-      setTabMenuWidth(previousWidth =>
-        previousWidth === width ? previousWidth : width,
-      );
-    }
-  }, []);
-
-  useEffect(() => {
-    if (tabMenuWidth <= 0) {
-      return;
-    }
-
-    const contentWidth = tabButtonWidth * TABS.length;
-    const centeredOffset =
-      activeIndex * tabButtonWidth - (tabMenuWidth - tabButtonWidth) / 2;
-    const offset = Math.max(
-      0,
-      Math.min(contentWidth - tabMenuWidth, centeredOffset),
-    );
-
-    tabMenuRef.current?.scrollTo?.({x: offset, y: 0, animated: true});
-  }, [activeIndex, tabButtonWidth, tabMenuWidth]);
-
-  useEffect(() => {
-    setRenderedTabs(prev => {
-      if (prev.has(activeKey)) {
-        return prev;
-      }
-
-      const next = new Set(prev);
-      next.add(activeKey);
-      return next;
-    });
-  }, [activeKey]);
+  const sectionTabs = useSectionScrollTabs(TABS);
 
   // 날짜 처리
   const formatTime = timeStr => {
@@ -393,7 +334,7 @@ const MeetDetail = () => {
         }
 
         setDetail(data);
-        setLoadedPartyId(String(partyId));
+        setLoadedDetailKey(detailKey);
         setLiked(!!data?.isLiked);
       } catch (e) {
         if (mounted) {
@@ -409,7 +350,7 @@ const MeetDetail = () => {
     return () => {
       mounted = false;
     };
-  }, [partyId, detailRetry]);
+  }, [partyId, detailRetry, detailKey]);
 
   const {
     guesthouseAddress,
@@ -421,6 +362,7 @@ const MeetDetail = () => {
     partyAnnouncements,
     description,
     events,
+    introContent,
     partySchedule,
     snackTags,
     snackInfo,
@@ -577,6 +519,7 @@ const MeetDetail = () => {
   const displayHostImage =
     hostProfileImage ?? profileSummary?.ownerProfileImageUrl;
   const eventList = useMemo(() => toArray(events), [events]);
+  const introContentMode = getIntroContentMode(introContent, eventList);
   const ruleList = useMemo(() => toArray(rules), [rules]);
   const trafficInfoList = useMemo(() => toArray(trafficInfo), [trafficInfo]);
   const parkingPlaceList = useMemo(() => toArray(parkingPlace), [parkingPlace]);
@@ -881,7 +824,7 @@ const MeetDetail = () => {
     .map(tag => PARKING_TAG_LABEL[tag])
     .filter(Boolean);
   const eventImageWidth = Math.max(
-    (pageWidth || SCREEN_W) - TAB_CONTENT_HORIZONTAL_PADDING * 2,
+    (sectionTabs.tabBarWidth || SCREEN_W) - TAB_CONTENT_HORIZONTAL_PADDING * 2,
     0,
   );
   const mapCoordinate = useMemo(() => {
@@ -927,10 +870,6 @@ const MeetDetail = () => {
   };
 
   const renderLocationMap = () => {
-    if (Platform.OS === 'web' && activeKey !== 'way') {
-      return null;
-    }
-
     if (!mapCoordinate || !mapCamera) {
       return null;
     }
@@ -1021,39 +960,46 @@ const MeetDetail = () => {
     if (tabKey === 'intro') {
       return (
         <View style={styles.tabContent}>
-          {eventList.length === 0
-            ? renderEmptyInfo()
-            : eventList.map((ev, evIndex) => {
-                const images = toArray(ev.partyEventImageUrls);
+          {introContentMode === 'introContent' ? (
+            <RichIntroContent
+              document={introContent.document}
+              contentWidth={eventImageWidth}
+            />
+          ) : introContentMode === 'empty' ? (
+            renderEmptyInfo()
+          ) : (
+            eventList.map((ev, evIndex) => {
+              const images = toArray(ev.partyEventImageUrls);
 
-                return (
-                  <View key={ev.id ?? evIndex} style={styles.eventBlock}>
-                    {images.length > 0 && (
-                      <ScrollView
-                        horizontal
-                        nestedScrollEnabled
-                        showsHorizontalScrollIndicator={false}
-                        contentContainerStyle={styles.eventImageRow}>
-                        {images.map((url, idx) => (
-                          <PartyEventImage
-                            key={`${ev.id ?? evIndex}-${idx}`}
-                            uri={url}
-                            width={eventImageWidth}
-                          />
-                        ))}
-                      </ScrollView>
-                    )}
-                    <Text style={[FONTS.fs_18_semibold, styles.eventTitle]}>
-                      {ev.eventName}
+              return (
+                <View key={ev.id ?? evIndex} style={styles.eventBlock}>
+                  {images.length > 0 && (
+                    <ScrollView
+                      horizontal
+                      nestedScrollEnabled
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={styles.eventImageRow}>
+                      {images.map((url, idx) => (
+                        <PartyEventImage
+                          key={`${ev.id ?? evIndex}-${idx}`}
+                          uri={url}
+                          width={eventImageWidth}
+                        />
+                      ))}
+                    </ScrollView>
+                  )}
+                  <Text style={[FONTS.fs_18_semibold, styles.eventTitle]}>
+                    {ev.eventName}
+                  </Text>
+                  {!!ev.eventDescription && (
+                    <Text style={[FONTS.fs_16_regular, styles.eventBody]}>
+                      {ev.eventDescription}
                     </Text>
-                    {!!ev.eventDescription && (
-                      <Text style={[FONTS.fs_16_regular, styles.eventBody]}>
-                        {ev.eventDescription}
-                      </Text>
-                    )}
-                  </View>
-                );
-              })}
+                  )}
+                </View>
+              );
+            })
+          )}
         </View>
       );
     }
@@ -1308,7 +1254,7 @@ const MeetDetail = () => {
     );
   };
 
-  const hasCurrentDetail = detail && loadedPartyId === String(partyId);
+  const hasCurrentDetail = detail && loadedDetailKey === detailKey;
 
   if (!hasCurrentDetail && !detailLoadFailed) {
     return <DetailSkeleton />;
@@ -1339,6 +1285,11 @@ const MeetDetail = () => {
         directEntry={Boolean(route.params?.webBackToHome)}
       />
       <ScrollView
+        ref={sectionTabs.scrollRef}
+        stickyHeaderIndices={[2]}
+        onLayout={sectionTabs.onViewportLayout}
+        onScroll={sectionTabs.onScroll}
+        scrollEventThrottle={16}
         style={styles.container}
         showsVerticalScrollIndicator={false}
         nestedScrollEnabled
@@ -1542,66 +1493,51 @@ const MeetDetail = () => {
               </Text>
             </View>
           )}
-
-          {/* 하단 탭 */}
+        </View>
+        <View style={styles.stickyTabs}>
           <ScrollView
-            ref={tabMenuRef}
+            ref={sectionTabs.tabBarRef}
             horizontal
             showsHorizontalScrollIndicator={false}
-            onLayout={handleTabMenuLayout}
-            style={[
-              styles.tabContainer,
-              showPartyDateSelector && styles.tabContainerAdvance,
-            ]}
+            onLayout={sectionTabs.onTabBarLayout}
+            style={styles.tabContainer}
             contentContainerStyle={styles.tabContainerContent}>
-            {TABS.map((tab, index) => (
+            {TABS.map(tab => (
               <Pressable
                 key={tab.key}
                 style={[
-                  tabButtonStyle,
-                  isActive(tab.key) && styles.tabButtonActive,
+                  styles.tabButton,
+                  {width: sectionTabs.tabWidth},
+                  sectionTabs.activeKey === tab.key && styles.tabButtonActive,
                 ]}
-                onPress={() => onTabPress(index)}>
+                accessibilityRole="tab"
+                accessibilityState={{selected: sectionTabs.activeKey === tab.key}}
+                onPress={() => sectionTabs.scrollToSection(tab.key)}>
                 <AdaptiveText
                   variant="tab"
                   style={[
                     FONTS.fs_14_medium,
                     styles.tabText,
-                    isActive(tab.key) && styles.tabTextActive,
-                    isActive(tab.key) && FONTS.fs_14_semibold,
+                    sectionTabs.activeKey === tab.key && styles.tabTextActive,
+                    sectionTabs.activeKey === tab.key && FONTS.fs_14_semibold,
                   ]}>
                   {t(tab.labelKey)}
                 </AdaptiveText>
               </Pressable>
             ))}
           </ScrollView>
-          <ScrollView
-            ref={pagerRef}
-            horizontal
-            scrollEnabled={swipeEnabled}
-            directionalLockEnabled
-            pagingEnabled
-            nestedScrollEnabled
-            decelerationRate="fast"
-            bounces={false}
-            showsHorizontalScrollIndicator={false}
-            onLayout={onPagerLayout}
-            onScroll={onScroll}
-            onScrollEndDrag={onScrollEndDrag}
-            onMomentumScrollEnd={onMomentumScrollEnd}
-            scrollEventThrottle={16}
-            contentContainerStyle={styles.tabPagerContent}
-            {...webSwipeHandlers}
-            style={styles.tabPager}>
-            {TABS.map(tab => (
-              <View
-                key={tab.key}
-                style={[styles.tabPage, pageWidth > 0 && {width: pageWidth}]}>
-                {renderedTabs.has(tab.key) ? renderTabContent(tab.key) : null}
-              </View>
-            ))}
-          </ScrollView>
         </View>
+        {TABS.map((tab, index) => (
+          <View
+            key={tab.key}
+            style={index === TABS.length - 1 && [
+              styles.lastSection,
+              {minHeight: sectionTabs.lastSectionMinHeight},
+            ]}
+            onLayout={event => sectionTabs.onSectionLayout(tab.key, event)}>
+            {renderTabContent(tab.key)}
+          </View>
+        ))}
       </ScrollView>
 
       {canApply && showReservationButton && !!applicationNoticeText && (

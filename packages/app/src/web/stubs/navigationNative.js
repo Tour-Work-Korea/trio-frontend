@@ -13,6 +13,10 @@ import {
   parseInvitationLink,
 } from '../../features/companion/invitationLink';
 import {
+  parsePartyChatInvitationLink,
+  partyChatInvitationPath,
+} from '../../features/partyChat/invitationLink';
+import {
   WEB_ROUTES,
   WEB_SCREEN_BY_STATIC_PATH,
   WEB_STATIC_ROUTE_BY_SCREEN,
@@ -311,6 +315,9 @@ function routeToWebPath(route) {
   if (!route?.name) {
     return null;
   }
+  if (route.name === 'PartyChatInvitation' && route.params?.partyId) {
+    return partyChatInvitationPath(route.params);
+  }
   if (route.name === 'CompanionInvitation' && route.params?.companionId) {
     return invitationPath(route.params);
   }
@@ -533,6 +540,12 @@ function parseRouteFromUrl() {
   }
 
   const pathname = window.location.pathname.replace(/\/+$/, '') || WEB_ROUTES.HOME;
+  const partyInvitation =
+    parsePartyChatInvitationLink(pathname + window.location.hash) ||
+    parsePartyChatInvitationLink(pathname);
+  if (partyInvitation) {
+    return {name: 'PartyChatInvitation', params: partyInvitation};
+  }
   const invitation =
     parseInvitationLink(pathname + window.location.hash) ||
     parseInvitationLink(pathname);

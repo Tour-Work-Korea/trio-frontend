@@ -15,7 +15,7 @@ import {COLORS} from '@constants/colors';
 import {FONTS} from '@constants/fonts';
 import useKeyboardAwareScrollView from '@hooks/useKeyboardAwareScrollView';
 import ButtonScarlet from '@components/ButtonScarlet';
-// import ButtonWhite from '@components/ButtonWhite';
+import ButtonWhite from '@components/ButtonWhite';
 
 import XBtn from '@assets/images/x_gray.svg';
 import CheckedCircleIcon from '@assets/images/radio_button_enabled.svg';
@@ -131,12 +131,9 @@ const MeetFilterModal = ({
   const [nextRegion, setNextRegion] = useState(selectedRegion ?? 'ALL');
   const isCustomPrice = filters.priceOption === 'custom';
 
-  // const isDirty = useMemo(
-  //   () =>
-  //     JSON.stringify(buildAppliedFilters(filters)) !==
-  //     JSON.stringify(buildAppliedFilters(initialState)),
-  //   [filters, initialState],
-  // );
+  const canReset =
+    nextRegion !== 'ALL' ||
+    Object.keys(DEFAULT_FILTERS).some(key => filters[key] !== DEFAULT_FILTERS[key]);
 
   const setFilter = next => {
     setFilters(prev => ({
@@ -145,9 +142,10 @@ const MeetFilterModal = ({
     }));
   };
 
-  // const handleReset = () => {
-  //   setFilters(DEFAULT_FILTERS);
-  // };
+  const handleReset = () => {
+    setFilters(DEFAULT_FILTERS);
+    setNextRegion('ALL');
+  };
 
   const scrollToSection = useCallback(
     key => {
@@ -397,13 +395,14 @@ const MeetFilterModal = ({
           </ScrollView>
 
           <View style={styles.sticky}>
-            {/* <View style={styles.resetButton}>
-               <ButtonWhite
-                 title="초기화"
-                 onPress={handleReset}
-                 disabled={!isDirty}
-               />
-              </View> */}
+            <View style={styles.resetButton}>
+              <ButtonWhite
+                title={t('common.reset')}
+                onPress={handleReset}
+                disabled={!canReset}
+                outlined
+              />
+            </View>
             <View style={styles.confirmButton}>
               <ButtonScarlet
                 title={t('meet.viewActivity')}

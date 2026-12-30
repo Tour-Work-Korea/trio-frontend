@@ -56,6 +56,10 @@ export const isCompanionNotification = notification => {
     companionNotificationValue(notification, 'type') || '',
   ).toUpperCase();
 
+  if (type.startsWith('PARTY_CHAT_')) {
+    return false;
+  }
+
   return (
     COMPANION_NOTIFICATION_TYPES.has(type) ||
     Boolean(idValue(companionNotificationValue(notification, 'roomId')))

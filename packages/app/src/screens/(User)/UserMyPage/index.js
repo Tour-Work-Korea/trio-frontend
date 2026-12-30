@@ -1,4 +1,4 @@
-import {chatApi, companionEnabled} from '../../../features/companion/api';
+import {companionEnabled} from '../../../features/companion/api';
 import CompanionIcon from '@assets/images/companion_orange.svg';
 import {useTranslation} from 'react-i18next';
 import React, {useCallback, useEffect, useState} from 'react';
@@ -42,11 +42,8 @@ import userEmployApi from '@utils/api/userEmployApi';
 import userMeetApi from '@utils/api/userMeetApi';
 import {subscribeForegroundNotification} from '@utils/notifications';
 import {isNotificationCenterItem} from './NotificationCenter/notificationVisibility';
-import {isCompanionNotification} from '../../../features/companion/notificationRouting';
+import {affectsChatUnreadBadge, createChatUnreadLoader} from '../../../features/partyChat/unreadBadge';
 import {formatNumber} from '@utils/localeFormat';
-
-const extractNotificationItems = data =>
-  Array.isArray(data?.content) ? data.content : Array.isArray(data) ? data : [];
 
 const REVIEW_BUBBLE_DISMISSED_COUNT_KEY =
   'trio:my-review-bubble-dismissed-count';
@@ -78,20 +75,16 @@ const UserMyPage = () => {
     let disposed = false;
     let busy = false;
     let appState = AppState.currentState;
+    const loadChatUnreadCount = createChatUnreadLoader();
     const refresh = async () => {
       if (disposed || busy || (appState && appState !== 'active')) {
         return;
       }
       busy = true;
       try {
-        const {data} = await chatApi.list();
+        const count = await loadChatUnreadCount();
         if (!disposed) {
-          setChatUnreadCount(
-            (Array.isArray(data) ? data : []).reduce((total, room) => {
-              const count = Number(room.unreadCount);
-              return total + (Number.isFinite(count) ? Math.max(0, count) : 0);
-            }, 0),
-          );
+          setChatUnreadCount(count);
         }
       } catch {
         if (!disposed) {
@@ -104,18 +97,14 @@ const UserMyPage = () => {
     refresh();
     const unsubscribeNotification = subscribeForegroundNotification(
       async message => {
-        if (isCompanionNotification(message?.data)) {
+        if (affectsChatUnreadBadge(message?.data)) {
           refresh();
         }
         if (isNotificationCenterItem(message?.data)) {
           try {
-            const {data} = await notificationApi.getMyNotifications(0, 100);
+            const {data} = await notificationApi.getUnreadCount();
             if (!disposed) {
-              setUnreadCount(
-                extractNotificationItems(data).filter(
-                  item => isNotificationCenterItem(item) && !item?.isRead,
-                ).length,
-              );
+              setUnreadCount(Number(data) || 0);
             }
           } catch {}
         }
@@ -219,7 +208,7 @@ const UserMyPage = () => {
             userMyApi.getMyReviews(),
             userMyApi.getMyCoupons(),
             userMyApi.getPointBalance(),
-            notificationApi.getMyNotifications(0, 100),
+            notificationApi.getUnreadCount(),
             userMyApi.getMyFavoriteGuesthouses(),
             userMeetApi.getFavoriteParties(),
             userEmployApi.getLikeRecruits(),
@@ -251,11 +240,7 @@ const UserMyPage = () => {
             Array.isArray(couponsRes.data) ? couponsRes.data.length : 0,
           );
           setPointBalance(pointRes?.data?.currentPoints ?? 0);
-          setUnreadCount(
-            extractNotificationItems(notificationsRes.data).filter(
-              item => isNotificationCenterItem(item) && !item?.isRead,
-            ).length,
-          );
+          setUnreadCount(Number(notificationsRes.data) || 0);
 
           const totalFavorites =
             (Array.isArray(favoritesRes.data) ? favoritesRes.data.length : 0) +
